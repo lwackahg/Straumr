@@ -1,6 +1,6 @@
 # Straumr API
 
-Straumr works out how the water moves on Riverheim (and Valheim) worlds (Riverheim 1.2.x and 1.3.x; 1.3 is read through Worldhalla, and Straumr needs only BepInEx): river currents, the sea's gyres, tides,
+Straumr works out how the water moves on Riverheim (and Valheim) worlds: river currents, the sea's gyres, tides,
 tidal races, whirlpools, rips, white water, floods and the winter freeze. It ships no models or textures (only its own shaders, built into the dll); this API is
 how other mods (water wheels, mills, fishing, sailing AI) build on it, with no reflection.
 
@@ -10,25 +10,6 @@ decide from the physics.
 
 Everything is in `Straumr.Api` in `Straumr.dll`: the static class `StraumrApi`, the struct `FlowSample` and a few
 enums. `StraumrApi.Sample(position)` is the one primitive; the other helpers are built from the same look.
-
-## New in 0.1.3
-
-New members (each says "since 0.1.3" where it's described below): `FlowSample.Discharge`, `RiverRise`, `RiverRiseUsual`,
-`RiverRiseHigh`, `FloodPlain`, `RiverStage`, `SurfaceFall`, `Flooded`, `FloodDepth`; `Outlook` and `RiverOutlook`;
-`LevelsChanged`; `DriftPath`; `WaveShelter`, `WaveFactor`; `TestRain`, `StartTestRain`, `StopTestRain`,
-`TestRainChanged`; `Cofferdam`, `CofferdamArgs`, `CofferdamChanged`; `Dam`, `Dams`, `DamArgs`, `DamChanged`; `Head`,
-`HydraulicPower`, `Work`, `BestDrop`, `SetGateOpening`, `WorkArgs`, `DropArgs`, `WorkKind`.
-
-Changed, with the same `ApiVersion` (no member was removed or changed its type):
-- `SurfaceHeight`, `WaterLevel(pos)` and `Depth` include a river's rise above the sea (`[Currents] RiverLevels`, on by
-  default), and with dams, kept pools and cofferdams on, their water. A mod that placed things at the water's edge by
-  the sea's level should read `WaterLevel(pos)` (it was already the tide's level, not Valheim's fixed 30).
-- `Velocity` includes lee eddies and chutes; `Kind`, `Source` and `Confidence` are as before.
-- `TideHeight`, `TidalStream`, `FloodStream` and the tide's push up river mouths fade to zero where the game lays the
-  Deep North's sea ice.
-- With `[Floods]` on, `Outlook`'s `CrestLevel`, `LowLevel`, `MinutesToOverBanks` and `MinutesBackInBanks` include the
-  flood room, and `LevelsChanged` fires at most once an in-game hour step (see "Floods" below).
-- `Sample` inside a dam's pool, a cofferdam or a kept pool answers as that water (`Kind == Lake`, `Source == Local`).
 
 ## Setting up
 
@@ -59,7 +40,7 @@ static class StraumrBridge
 **Versioning.** `StraumrApi.ApiVersion` (a const) is raised only when a change would break a mod built against it (a
 member removed, or its meaning changed); new members don't raise it. `InstalledApiVersion` reads the installed one at
 run time; `Version` is the mod's own version. Members added after 0.1.2 (`Discharge`, `RiverRise`, `RiverRiseUsual`,
-`RiverRiseHigh`, `FloodPlain`, `RiverStage`, `SurfaceFall`, `Outlook` and its `RiverOutlook`, `LevelsChanged`, `DriftPath`, `WaveShelter`, `WaveFactor`, `TestRain`, `StartTestRain`, `StopTestRain`, `TestRainChanged`, `Cofferdam`, `CofferdamArgs`, `CofferdamChanged`, `Dam`, `Dams`, `DamArgs`, `DamChanged`,
+`RiverRiseHigh`, `FloodPlain`, `RiverStage`, `SurfaceFall`, `Outlook` and its `RiverOutlook`, `LevelsChanged`, `DriftPath`, `WaveShelter`, `WaveFactor`, `TestRain`, `StartTestRain`, `StopTestRain`, `TestRainChanged`, `Dam`, `Dams`, `DamArgs`, `DamChanged`,
 `RiverOutlook.FlowShare`, `Flooded`, `FloodDepth`, `RiverOutlook.FloodStage`, `Head`, `HydraulicPower`, `Work`, `BestDrop`,
 `SetGateOpening`, `WorkArgs`, `DropArgs` and `WorkKind`) say "Since" where they're described: before using one, check `Version` and keep the code that touches it in a class of its own (as the bridge above),
 so a mod built against a newer Straumr still loads against an older one.
@@ -76,8 +57,8 @@ until the new world's field is built; nothing of the last world is kept to answe
 | Field | Unit | Meaning |
 |---|---|---|
 | `InWater` | | Straumr knows the water here (see Limits for where it does) |
-| `Frozen` | | iced over by a seasons mod's freeze: `Velocity` and the tide fields are zero |
-| `Velocity`, `Speed` | m/s | the depth-averaged current, horizontal (y = 0): exactly what carries swimmers, bent round rocks and docks and (since 0.1.3) curling into the lee of bars, islands and points, as far as the tide, the river's level and the waves uncover them. Swimmers ride at ~1.1x it, floating items 1.18x, boats 0.6x (Straumr's `[Currents] Boats`) |
+| `Frozen` | | iced over by Seasonality's freeze: `Velocity` and the tide fields are zero |
+| `Velocity`, `Speed` | m/s | the depth-averaged current, horizontal (y = 0): exactly what carries swimmers, bent round rocks and docks and (since 0.1.3) curling into the lee of bars, islands and points, as far as the tide, the river's level and the waves uncover them. Swimmers ride at ~1.1x it, floating items 1.18x, boats 0.6x (Straumr's `[01 Start here] Boats`) |
 | `Depth` | m | water depth, all of it: since 0.1.3 with a river's rise above the sea, and on ground a raised river has spread over |
 | `Froude` | | `Speed / sqrt(9.81 * max(Depth, 0.5))`; above ~1 the flow is supercritical |
 | `Whiteness` | 0..1 | how white the water runs: the same measure that tumbles swimmers (Froude-based, or a whirlpool's eye) |
@@ -90,13 +71,13 @@ until the new world's field is built; nothing of the last world is kept to answe
 | `Source` | | where the current comes from: `None, RiverChannel, Lake, OpenSea, Tidal, OtherWater, Fallback, Local` |
 | `Confidence` | 0..1 | how representative the flow's *direction* is here (below) |
 | `Discharge` | m³/s | how much water the nearest river carries now: its usual (Straumr's estimate: the land draining into it on Riverheim's worlds, the channel above it on Valheim's own, scaled to the speeds the rivers show) times `RiverStage`: the nearest river line's within 60 m, in the water or on its banks (as `RiverStage`); 0 with no line within 60 m, on straits and frozen. Since 0.1.3; since 0.1.3 below a dam also times the share of the river's water arriving there (`RiverOutlook.FlowShare`): where a Rivers and Lakes stream's water counts below a dam, a little under the water arriving, since the share is of the river's water with the stream's |
-| `RiverRise` | m | how far the river's surface stands above the sea here now, besides the tide (in `SurfaceHeight`): rivers climb gently toward their sources, higher in spring; the surface slopes smoothly, it doesn't step at zone edges. 0 on the sea, in a freeze, with RiverLevels off. Since 0.1.3 |
+| `RiverRise` | m | how far the river's surface stands above the sea here now, besides the tide (in `SurfaceHeight`): rivers climb gently toward their sources, higher in spring; the surface slopes smoothly, it doesn't step at zone edges; in a freeze it stands still at its winter level under the ice (since 0.1.7). 0 on the sea and with RiverLevels off. Since 0.1.3 |
 | `RiverRiseUsual` | m | the river's level here in an ordinary season, as far as the banks let it (above the sea's usual level, besides the tide). Filled on dry ground too, like the next three. Since 0.1.3 |
 | `RiverRiseHigh` | m | the most it may stand here, at the spring high water: how far up a bank the water can come. Since 0.1.3 |
 | `FloodPlain` | | the ground here is flood plain: above the river's ordinary level, at or under its spring high water (`RiverRiseUsual` < ground <= `RiverRiseHigh`; the world's own ground, not players' digging). A fact of the place whatever the weather: whether it's under water now is `InWater`. Since 0.1.3 |
 | `RiverStage` | | how full the nearest river runs now, times its usual for its size: season, weather and spring snowmelt (1 as usual, 1.4 = 40% faster and higher, 0 frozen; 0 with no river within 60 m). Since 0.1.3 |
 | `SurfaceFall` | m/m | which way and how steeply the river's surface falls here (horizontal, pointing downhill; its length is the slope). About zero along most rivers, which climb gently; up to 0.03 where a river runs down into a stretch its banks hold lower (a chute); where it falls 0.01 or more along the current, the river runs faster there (by the square root of that fall) and white. Where the levels' zones meet beside a river it can tilt across the current: that part sends nothing anywhere. Zero on the sea, frozen, with RiverLevels off. Since 0.1.3 |
-| `Flooded` | | flood water: the ground here (the world's own) lies above the river's ordinary level (`RiverRiseUsual`) and under the water as it stands now (`SurfaceHeight`, the tide in it). Rain floods ground with Straumr's `[Floods]` on; the spring melt and high tides do in any case. False on a river's own bed, on dry ground and frozen. Since 0.1.3 |
+| `Flooded` | | flood water: the ground here (the world's own) lies above the river's ordinary level (`RiverRiseUsual`) and under the water as it stands now (`SurfaceHeight`, the tide in it). Rain floods ground with Straumr's `[01 Start here] FloodsEnabled` on; the spring melt and high tides do in any case. False on a river's own bed, on dry ground and frozen. Since 0.1.3 |
 | `FloodDepth` | m | the flood water's depth over that ground (0 where not `Flooded`). Since 0.1.3 |
 
 **Kind** is the first of these that holds: `None` (not in water); then, unless frozen, `Whirlpool` (in a turning
@@ -118,7 +99,7 @@ it isn't the flood tide pushing up a mouth); then `River` (Openness < 0.5 with a
 
 Each source has one value, so `Confidence` and `Source` say the same thing two ways: use `Source` to decide what kind
 of answer you got, `Confidence` to weigh it. `None` covers two cases, told apart by `InWater`: no water (`InWater`
-false), and Straumr's currents switched off (`[Currents] Enabled = false`: `InWater` true, `Velocity` and
+false), and Straumr's currents switched off (`[01 Start here] CurrentsEnabled = false`: `InWater` true, `Velocity` and
 `TidalStream` zero, `TideHeight` as usual). Frozen water keeps its source's value.
 
 ## Helpers
@@ -154,14 +135,14 @@ with the tide, so the water's surface is often not Valheim's fixed 30 m. Anythin
 edge should go by `WaterLevel(pos)`: the still-water surface there in metres, absolute, as the water stands now (tide
 and any storm surge included, and since 0.1.3 a river's rise: rivers stand above the sea, climbing toward their sources;
 it eases toward them), waves left out. It's 30 (Valheim's
-level) with no world, with tides and surge off (`[Currents] TideRange = 0` and `StormSurge = 0`), in a freeze, before
+level) with no world, with tides and surge off (`[01 Start here] TideRange = 0` and `StormSurge = 0`), in a freeze, before
 the sea is solved and on a dedicated server. Rivers and Lakes' water above the sea isn't covered: where `Sample(pos).Source` is
 `OtherWater`, that lake's level is in `Sample(pos).SurfaceHeight`; its streams aren't sampled at all.
 
 **Waves and shelter (since 0.1.3).** Valheim's waves grow with the water's depth, which the game reads only at the
 four corners of each 64 m zone (how far the ground there lies under 30 m, over 10 m, at most 1) and blends between them; the wind sets how
 big they get (the biggest of its ten wave trains stands 8 m from trough to crest at full wind, times that factor).
-Straumr's breakwaters lower those corner values in the lee of what players build (`[Currents] Breakwaters`, and with
+Straumr's breakwaters lower those corner values in the lee of what players build (`[05 Sea] Breakwaters`, and with
 `NaturalShelter` the land too), for what floats and for what's drawn alike. `WaveFactor(pos)` is the game's factor
 as it stands now, shelter in; `WaveShelter(pos)` is the share of the height shelter takes off (0 with breakwaters off,
 easing back to 0 over up to 20 s once they're turned off). Both are 64 m coarse, as the game's waves are, ease in and
@@ -190,7 +171,7 @@ if (o.River && o.FloodPlain && o.MinutesToOverBanks >= 0f)   // a field on the f
 - The next four hours: `CrestStage` and `MinutesToCrest`, `CrestLevel` and `MinutesToCrestLevel`, `MinutesBackToUsual`.
   Valheim draws its weather from the clock, so the coming rains are as certain as the past ones; the outlook is the same
   rain, season and snowmelt run forward on the same clock, the same in every game. The levels change once a weather
-  spell (five minutes into it) and fade in over half a minute; with Straumr's `[Floods]` on, they step
+  spell (five minutes into it) and fade in over half a minute; with Straumr's `[01 Start here] FloodsEnabled` on, they step
   every in-game hour (75 real s) instead, each step fading in over the next 75 s, and the outlook looks at every
   fourth step (every five real minutes). `MinutesToCrestLevel` is when that fade is done.
   `CrestLevel` is the level the banks allow, the target the surface is drawn toward: the drawn height (`LevelNow`) can
@@ -256,12 +237,12 @@ var o = StraumrApi.Outlook(pos);
 Log($"running x{o.FloodStage:0.00} over its season's own; highest +{o.CrestLevel:0.00} m in {o.MinutesToCrestLevel:0} min");
 ```
 
-- Only with Straumr's `[Floods] Enabled` on (off by default; on a server, the server's setting): rain then
+- Only with Straumr's `[01 Start here] FloodsEnabled` on (on by default since 0.1.7; on a server, the server's setting): rain then
   raises each river's level by its own size's rain, as it already speeds its current. Creeks rise within an in-game
   hour of a storm's start and peak with the rain; great rivers start rising some ten in-game hours in, peak about a day
   after the rain began and are back within about five days (`straumr flood` gives the steps at a spot). A high river
   holds the rivers running into it up at their mouths (backwater), and a stretch whose low banks hold the river down in
-  ordinary weather spills over them in a flood (its flood room, `[Floods] FloodRoom` and `FloodPonds`). Without it, the
+  ordinary weather spills over them in a flood (its flood room, `[03 River levels] FloodRoom` and `FloodPonds`). Without it, the
   levels follow only the great rivers' rain, as in 0.1.3.
 - `Flooded` and `FloodDepth` (on `FlowSample`): ground above the river's ordinary level (`RiverRiseUsual`) under the
   river's water as it stands now, and how deep. The tide is in the water's height, so tidal marsh at high water and
@@ -269,7 +250,7 @@ Log($"running x{o.FloodStage:0.00} over its season's own; highest +{o.CrestLevel
   two rivers' water meets (a creek's mouth, a lake's edge) the surface can stand a few cm over the nearer one's ordinary
   level on an ordinary day.
 - `FloodStage` (on `RiverOutlook`) is the river's flow over its season's own (the currents' `Stage` / `Season`), not its
-  level: the levels follow `[Floods]` (its FloodScale, the hourly steps), so a level's rise lags the flow's.
+  level: the levels follow the floods' settings (`[03 River levels]` FloodScale, the hourly steps), so a level's rise lags the flow's.
 - **Contract changes, no `ApiVersion` change:** with floods on, `CrestLevel`, `LowLevel`, `MinutesToOverBanks` and
   `MinutesBackInBanks` include the flood room and the backwater from the water downstream ("as the banks and the flood
   allow"); and the levels step every in-game hour, so `LevelsChanged` fires at most once a step (75 s) while the water
@@ -297,7 +278,7 @@ StraumrApi.StopTestRain();                   // server only: the rivers back to 
   for a rain over all of them, 0.4 light rain, 2 a thunderstorm with the default settings, less their usual wetness).
   In its spells the rivers take the wetter of it and the real weather's: a test rain never dries a real storm.
 - It falls from the last weather spell through this one (so the rivers are up at once; the levels follow at their next
-  look: the next spell's, or with `[Floods]` on the next in-game hour's) and ends by itself when this spell ends (`MinutesLeft`), at the same moment in every game. The rivers then drain
+  look: the next spell's, or with `[01 Start here] FloodsEnabled` on the next in-game hour's) and ends by itself when this spell ends (`MinutesLeft`), at the same moment in every game. The rivers then drain
   it as after a real rain: the creeks over a quarter of an hour, the great rivers over an hour or so. Asked for again
   while one falls, or within a spell of its end, it runs on through this spell from where it began, at the wetter of
   the two pulses (so the rivers never dip between the two); later, a new one starts. Asked for again unchanged, nothing
@@ -308,7 +289,7 @@ StraumrApi.StopTestRain();                   // server only: the rivers back to 
   weather` says so), its currents follow the rain but its levels don't, as for real rain.
 - `StartTestRain` and `StopTestRain` are server only: false on a player's game connected to a server, so a player's mod
   can't make rain for everyone (admins use `straumr rain`, which the server checks against its admin list). Also false
-  with no world, with Straumr's `[Stage] Weather` off, or where Valheim's weather can't be rebuilt. A pulse is clamped
+  with no world, with Straumr's `[01 Start here] Weather` off, or where Valheim's weather can't be rebuilt. A pulse is clamped
   to 3.
 - Not saved: a server's restart ends it. An event that must outlast a restart starts it again.
 - `FloodChanged` fires for a test rain's flood as for a real one: `TestRain.On` tells them apart. `TestRainChanged` is
@@ -324,11 +305,11 @@ if (StraumrApi.Cofferdam(pos, out CofferdamArgs dam))       // is this point ins
 StraumrApi.CofferdamChanged += d => Log(d.Gone ? $"cofferdam {d.Id} full again" : d.Sealed ? $"cofferdam {d.Id} closed" : $"cofferdam {d.Id} breached");
 ```
 
-- Only with Straumr's `[Cofferdams] Enabled` on (on by default in 0.1.3; on a server, the server's setting). A patch of
+- Only with Straumr's `[01 Start here] CofferdamsEnabled` on (off by default in 0.1.3; on a server, the server's setting). A patch of
   river, lake or sea walled off on every side, by built pieces (and ground where they meet a bank or ground raised with
   the hoe) standing at least 10 cm above the highest water outside (the river's level this in-game hour, plus the
   highest spring tide and a full storm's surge as far as the tide reaches there), with no gap, is a cofferdam. Its water
-  falls at `[Cofferdams] DrainRate` (0.5 m a real minute by default) until it stands half a metre under its lowest
+  falls at `[09 Building] CofferdamDrainRate` (0.5 m a real minute by default) until it stands half a metre under its lowest
   ground; broken, it fills back through the gap as over a weir (Q = 1.6 x width x head^1.5) until it's within 5 cm of
   the water outside.
 - The server decides which rings are closed and stamps when, and every game works the water out from that and the
@@ -341,8 +322,7 @@ StraumrApi.CofferdamChanged += d => Log(d.Gone ? $"cofferdam {d.Id} full again" 
 - `Id` is the server's number; the server keeps its rings with the world (`BepInEx/config/Straumr-water/<world>.dams.txt`,
   written each time the world saves), so after a restart each comes back as it was, its number too, draining or refilling
   on from where it was. A ring the server first finds already closed with no record of it (a world from a build that
-  didn't keep them, or `[Cofferdams]` just turned on) is taken as long drained (`MinutesSince` counts from then).
-- A ring below a dam that breaks fills from that dam's pond through the opening, at a pace set when the fill begins: a short fill plays near its own length and a long one is sped up, never past the clock's own pace (48 times with Valheim's 1800 s day). `MinutesToFull` follows it, in clock minutes. When the ring is full its pool is the lower dam's pond.
+  didn't keep them, or `[01 Start here] CofferdamsEnabled` just turned on) is taken as long drained (`MinutesSince` counts from then).
 - `CofferdamChanged` is raised when a ring closes (`Sealed`), breaks, closes again, or the water inside is level with the
   outside again (`Gone`), in every game, dedicated servers too, after the first minute in a world. Main thread.
 
@@ -357,18 +337,18 @@ StraumrApi.DamChanged += d => Log($"dam {d.Id}: {(d.Gone ? "gone" : d.Breached ?
 var dams = new List<DamArgs>(); StraumrApi.Dams(dams);   // every dam the server has sent
 ```
 
-- Only with Straumr's `[Dams] Enabled` on (on by default; on a server, the server's setting; a dedicated
-  server also needs `[Currents] RiverLevels` on) and not under NorgerWater. Built pieces (with any ground raised beside
+- Only with Straumr's `[01 Start here] DamsEnabled` on (off by default; on a server, the server's setting; a dedicated
+  server also needs `[01 Start here] RiverLevels` on) and not under NorgerWater. Built pieces (with any ground raised beside
   them: raised ground alone isn't found) that cut a river's water in two from bank to bank, standing at least 10 cm over
   its natural level (an ordinary season's, without the tide), are a dam. The water backs up behind it as a level pool over
   everything joined to it below that level, at the river's own flow, until it spills over the dam's lowest part, finds
-  another way down round it, or reaches `[Dams] Ceiling` over the sea (60 m by default, up to 100; Valheim's own water ends 10 m over the sea, and above that Straumr's own water volumes carry the pool in each player's game: an older Straumr can't swim, sail or float in that part). The river below carries only
+  another way down round it, or reaches 9.5 m over the sea (Valheim's water ends at 10). The river below carries only
   what comes over or through the dam, and a change in that (the dam closing, a breach, a gate opening) runs down the
   river as a front, at the river's own current plus a long wave's speed in its depth (V + sqrt(g d): about 6.6 m/s on
   a river 3 m deep running 1.2 m/s, in real seconds, so it can be seen running): ahead of it the river runs as
   before, behind it with the dam's water. The river stands higher behind a front that brings more water (a breach's
   surge: the extra water over its width times the front's speed, B w) and lower behind one that brings less (a pool
-  filling: never under the sea), within what its banks hold in spring (in a flood, with `[Floods]` on); where the
+  filling: never under the sea), within what its banks hold in spring (in a flood, with `[01 Start here] FloodsEnabled` on); where the
   river ends, the water it runs into holds its level, and once the front has had time to run there and back the river
   settles where that much water stands it (each step of its rise below there times the share of its water squared, less
   one). Rivers and Lakes streams pouring in below a dam count toward what arrives below them where they bring more
@@ -404,7 +384,6 @@ var dams = new List<DamArgs>(); StraumrApi.Dams(dams);   // every dam the server
   Lake`. Below a dam, `Velocity` is the cut current and `Discharge` the water arriving (usual x stage x share), and
   `SurfaceHeight`, `Depth` and `RiverRise` include the surge. `WaterLevel(pos)` is the pool's (the surge's below).
   `Outlook`'s `LevelNow` includes the pool and the surge, and `FlowShare` is the share arriving.
-- Since 0.1.5, on a dedicated server a pool's lift is counted in `Sample`'s `RiverRise` and in `Outlook`'s `LevelNow` (before, it counted as 0 there; the server's own river levels still stand at the sea's level). `ApiVersion` stays 1.
 - A breach is a wall broken (a piece taken out): the pool falls through the gap as over a weir drowned by the water
   below, and settles where the gap alone passes the river. Overtopping never breaks a dam yet. A dam leaves
   (`Gone`) only once none of its walls stands and its pool has drained.
@@ -417,14 +396,14 @@ var dams = new List<DamArgs>(); StraumrApi.Dams(dams);   // every dam the server
 - Saved with the world: the server writes its dams to `BepInEx/config/Straumr-water/<world>.dams.txt` each time the
   world saves (and between saves, at most every half minute while they change) and reads them when it loads, so a pool filling,
   spilling or draining through a breach goes on from where it was after a restart, and `Id` stays. A dam standing with
-  no record there (a world from a build that didn't keep them, `[Dams]` just turned on) is found standing and taken as
+  no record there (a world from a build that didn't keep them, `[01 Start here] DamsEnabled` just turned on) is found standing and taken as
   long closed (its pool at its steady level for the river's flow then).
 
 ## Kept pools (since 0.1.3, experimental)
 
 No members of their own; what they change in the members above:
 
-- Only with Straumr's `[Pools] Enabled` on (on by default; on a server, the server's setting) and not under
+- Only with Straumr's `[01 Start here] PoolsEnabled` on (on by default since 0.1.7; on a server, the server's setting) and not under
   NorgerWater. Water the players cut off from the river with ground alone (a basin dug beside it and its channel filled
   in again, a bay closed with raised ground within about 8 m of the ground raised) keeps the water it held when it was
   cut off (without the tide; a dam's pool's, where it was dug from one) instead of following the river: a volume, not a
@@ -445,6 +424,20 @@ No members of their own; what they change in the members above:
 - Saved with the world: the server writes its kept pools to `BepInEx/config/Straumr-water/<world>.txt` each time the
   world saves and reads them when it loads, so they keep their levels through a restart.
 
+## Free water (since 0.1.7, beta)
+
+Where a dam's pond runs round the dam over land (its way round: a dug canal, a low saddle), every game draws and feels
+free water laid from the server's stamps. From 0.1.7 the API answers there with that water, the same answer that
+carries swimmers:
+- `Sample` gives it: `InWater`, `Velocity` (what carries a swimmer there), `Depth` and `SurfaceHeight` its own drawn
+  surface, `Whiteness` by its own Froude number, `Kind == River` (`Rapids` where it runs white), `Source == Local`
+  (confidence 0.8: modelled on a 1 m grid, it changes within a few metres). It has no tide, flood or river rise of its
+  own (those fields are 0).
+- `Velocity(pos)` and `DriftPath` follow it; `WaterLevel(pos)` is its surface where it stands over any pond there.
+- y matters there as for swimmers: a point 2 m or more over its surface is not in it (a bridge).
+- Only on a game that draws it (its stamps come from the server); a dedicated server's own API calls don't see it, and
+  a game with `[01 Start here] FreeWaterEnabled` off sees the ribbon's water, as it draws.
+
 ## Water power and gates (since 0.1.3, experimental)
 
 ```csharp
@@ -462,12 +455,12 @@ StraumrApi.SetGateOpening(doorView, 0.5f);                     // a sluice half 
   length times real time: 48 with Valheim's 1800 s day (a mod changing the day's length changes it). So a gate passing
   17.5 m³/s over 2.7 m (464 kW in-game) moves 840 m³ and 22 MJ every real second. A machine of yours that counts real
   seconds (a smelter's timer) must convert. Hours are in-game hours (75 real seconds with Valheim's day).
-- **Head is what there is to use.** Straumr's rivers stand only a little over the sea (a median 0.41 m on the Riverheim test world, 0.06 m on
-  Valheim's own, as measured on an earlier test build), so a river's own drop near a point is centimetres: `BestDrop` down a stretch of river gives watts to
+- **Head is what there is to use.** Straumr's rivers stand only a little over the sea (a median 0.3 m) and fall about
+  25 cm a kilometre, so a river's own drop near a point is centimetres: `BestDrop` down a stretch of river gives watts to
   a few kW. A dam holds metres: a river of 28.3 m³/s falling 2.7 m over a dam carries about 750 kW. What a machine
   takes is yours to decide (a wheel or turbine on a fall perhaps 60-90 %, an undershot wheel in a current far less:
   `KineticPowerDensity`).
-- **Gates.** With `[Dams] Enabled` on, every door piece standing in a dam's wall (where it walls the river: without it,
+- **Gates.** With `[01 Start here] DamsEnabled` on, every door piece standing in a dam's wall (where it walls the river: without it,
   the cells' tops fall 10 cm or more) is a gate, at most 8 a dam, lowest first. The dam is found with every door shut,
   so an open sluice is still a dam, never a breach. Through an open gate, a weir over its sill (what the door stands on)
   while the pool stands under its lintel (the underside of what spans the doorway), and over the lintel the lesser of
@@ -481,7 +474,7 @@ StraumrApi.SetGateOpening(doorView, 0.5f);                     // a sluice half 
   part of the dam's crest (the water over it spills as over the wall), and the gate is the doorway under that top.
   Barred doors and gates (the iron gate) pass no water while shut. A door taken away (smashed, or a wall built over
   it) leaves its gate shut at once, and the hole is a breach. The jet through an open gate runs at the opening's
-  speed, shown at most at `[Currents] MaxSpeed` (3 m/s by default).
+  speed, shown at most at `[02 Rivers] MaxSpeed` (3 m/s by default).
 - **Every door is shut to the dams, not only those in a dam's wall** (for now): an open door in a side
   channel, a mill race or a way round a dam is wall to the dam's pool, and so are the doors past a dam's first 8. Leave
   a gap rather than an open door where the water should go round.
@@ -511,7 +504,7 @@ StraumrApi.SetGateOpening(doorView, 0.5f);                     // a sluice half 
 **Drift (since 0.1.3).** `DriftPath(from, seconds, into, carry)` follows the current from a point a second at a time,
 each second's step taken from the current half way along it, and adds a point a second (the start first) at the water's
 level. `carry` is how much of the current carries the thing: 1 for the water itself, 1.18 for a floating item as
-Straumr carries them (`[Currents] Items` at 1), 1.1 for a swimmer, `[Currents] Boats` for a boat with someone aboard.
+Straumr carries them (`[08 Logs] Items` at 1), 1.1 for a swimmer, `[01 Start here] Boats` for a boat with someone aboard.
 - The water is held as it runs at the moment you ask: the tide doesn't turn and the rivers don't rise or fall on the
   way. Over a minute or two that is what happens; for longer on tidal water, ask again as it goes.
 - It ends where the water does: on land, where it lies still (under 1 cm/s), and where Straumr doesn't know the water
@@ -524,7 +517,7 @@ and both go by two numbers `Sample` already gives, `Depth` (all of the still wat
 `Speed`. Valheim starts a character swimming once the water over its feet is deeper than its `m_swimDepth` less 0.4
 (`Character.InLiquidSwimDepth`): read that from the player rather than assuming a number. The game measures that
 against the surface with its waves, so `Depth` a little under the line can still lift a wader off. Straumr's own push
-on waders (`[Currents] Wading`) starts where (`Depth` - 0.25) x `Speed`² passes 0.5 m³/s² and never takes more than
+on waders (`[06 Swimmers] Wading`) starts where (`Depth` - 0.25) x `Speed`² passes 0.5 m³/s² and never takes more than
 half the slowest walking pace: given for reference, a design choice that may change. The atlas's Fords layer goes by the
 same numbers.
 
@@ -557,7 +550,7 @@ A 1.2 m/s river on 1.2 m2 of blade gives ~260 W at 25%; a 3 m/s rapid gives ~4 k
 the season (by default x1.4 in mid-spring down to x0.8 in autumn and x0.7 in winter, with Seasonality), rain (up to 30%
 faster, 60% after a storm) and, on snow-fed rivers in spring, the daily snowmelt (up to 35% at its late-afternoon
 peak). They stack: over spring's own speed, a storm and the melt together run a snow-fed river about x2.2 (x3 its
-summer speed) until `[Currents] MaxSpeed` caps it, and the power goes with the cube.
+summer speed) until `[02 Rivers] MaxSpeed` caps it, and the power goes with the cube.
 
 ## Example: fishing spots (eddies and seams)
 
@@ -602,8 +595,8 @@ foreach (FlowSample s in samples)
 float meanAlong = known > 0 ? help / known : 0f;   // m/s
 ```
 
-Straumr carries a boat only while someone is aboard, at 0.6x the current by default (`[Currents] Boats`), and a boat
-under sail or oar keeps as headway against it the smaller of `[Currents] BoatMinSpeed` (3 m/s by default) and its own
+Straumr carries a boat only while someone is aboard, at 0.6x the current by default (`[01 Start here] Boats`), and a boat
+under sail or oar keeps as headway against it the smaller of `[07 Boats] BoatMinSpeed` (3 m/s by default) and its own
 speed through the water. Plan with `Velocity`, not with those settings: they are the server's and can change.
 
 ## Building a current chart (or anything map-wide)
@@ -638,7 +631,7 @@ StraumrApi.DamChanged        += d => Log($"dam {d.Id}: {(d.Gone ? "gone" : d.Bre
   so snow-fed rivers flood a little every spring day.
 - `LevelsChanged` (since 0.1.3): a new level step or new settings worked into the river surface round the local
   player, or the rivers finished rising or settling (RiverLevels on or off, a freeze). `Raised` says whether they stand
-  above the sea now. Read `SurfaceHeight` / `RiverRise` again wherever you keep them. With `[Floods]` on,
+  above the sea now. Read `SurfaceHeight` / `RiverRise` again wherever you keep them. With `[01 Start here] FloodsEnabled` on,
   the levels step every in-game hour, so while the water moves (rain, a flood, spring's melt) it fires at most once
   every 75 real s; with floods off, at most once a weather spell, as before.
 - Events start about a minute after a world loads; read the current state any time (`TidePhase`, `SpringTides`,
@@ -660,7 +653,7 @@ StraumrApi.DamChanged        += d => Log($"dam {d.Id}: {(d.Gone ? "gone" : d.Bre
   `Confidence` says where it's rougher.
 - **Cost.** `Sample` is a few dozen lookups in tables Straumr has already built: made for sampling now and then or
   across an area, not for every vertex of a mesh each frame. To see what it costs on your machine, set Straumr's
-  `[Diagnostics] PerfCounters = true` and type `straumr perf` in the console. `DownstreamPath` and `RiverMouth` walk a
+  `[99 Admin] PerfCounters = true` and type `straumr perf` in the console. `DownstreamPath` and `RiverMouth` walk a
   river's line: now and then, not every frame.
 - **Units.** Metres, seconds, m/s, W/m2. Tide rates are tiny (mm/s); by default the open sea's tide rises and falls
   ±0.6 m on an average tide (Straumr's `TideRange`), up to ±0.8 m at spring tides, and a full storm adds up to 0.3 m on top

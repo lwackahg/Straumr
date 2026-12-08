@@ -1,8 +1,8 @@
 {
   "name": "Straumr",
-  "version_number": "0.1.6",
+  "version_number": "0.1.7",
   "website_url": "https://github.com/lwackahg/Straumr",
-  "description": "Standalone: BepInEx only. Living water: rivers that flow and stand above the sea, dams, tides, whirlpools, white water, floods and an API. Riverheim 1.2/1.3 and Rivers and Lakes optional. Beta.",
+  "description": "Standalone: BepInEx only. Water physics for Valheim: flowing rivers, working dams, cofferdams, tides, whirlpools, white water and floods, plus an API. Riverheim and Rivers and Lakes optional. Beta.",
   "dependencies": [
     "denikson-BepInExPack_Valheim-5.4.2360"
   ]
