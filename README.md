@@ -2,6 +2,8 @@
 
 **Living water for Valheim: water physics, flowing rivers and working dams.** Rivers run white, the sea rises and falls with the tide, and you can dam a river and watch the pond fill and pour over your wall.
 
+Screenshots: [GALLERY.md](GALLERY.md)
+
 Straumr runs on Valheim's own worlds and shows best on Riverheim's. **It requires only BepInEx:** no framework, no library and no config mod. This is a **beta** (0.1): it works, and it is still being tuned.
 
 > **Want more?** The full guide (every feature, setting, command and known issue) is on GitHub: [GUIDE.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/GUIDE.md). The API for mod makers is there too: [API.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/API.md). Questions and bug reports: the [Straumr Discord](https://discord.gg/bU9AD8hb8M). Every version's changes: [CHANGELOG.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/CHANGELOG.md).
