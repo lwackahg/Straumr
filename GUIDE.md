@@ -1,9 +1,9 @@
 # Straumr guide
 
-The reference for Straumr 0.1.7. The front page is the [README](https://github.com/lwackahg/Straumr/blob/v0.1.7/README.md). The API for mod makers is [API.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/API.md). Every version's changes: [CHANGELOG.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/CHANGELOG.md). Questions and bug reports: the [Straumr Discord](https://discord.gg/bU9AD8hb8M).
+The reference for Straumr 0.1.8. The front page is the [README](https://github.com/lwackahg/Straumr/blob/v0.1.8/README.md). The API for mod makers is [API.md](https://github.com/lwackahg/Straumr/blob/v0.1.8/API.md). Every version's changes: [CHANGELOG.md](https://github.com/lwackahg/Straumr/blob/v0.1.8/CHANGELOG.md). Questions and bug reports: the [Straumr Discord](https://discord.gg/bU9AD8hb8M).
 
 Contents:
-- [Getting started](#getting-started)
+- [Getting started](#getting-started), [If something looks off](#if-something-looks-off)
 - [Features](#features), [Free water](#free-water), [The river overlay](#the-river-overlay)
 - [Works with](#works-with), [Multiplayer](#multiplayer), [The seed atlas](#the-seed-atlas)
 - [Limits](#limits)
@@ -23,7 +23,7 @@ Contents:
 
 Install Straumr on the server **and** on every player's game. See [Multiplayer](#multiplayer) for what the server sends and what stays yours. Other mods that Straumr works with are listed in [Works with](#works-with). None of them is required.
 
-Another Straumr version gets a notice on screen, not a refusal. A game and a server on different versions were not tested together: use the same version on both.
+Another Straumr version gets a notice on screen, not a refusal. Use the same version on the server and in every game. Tried once: a 0.1.7 game could join a 0.1.8 server, the player and the server's log were both told, and that game did not see the overflow ponds. A 0.1.8 game on a 0.1.7 server was not tried.
 
 ### Read before you start
 
@@ -31,11 +31,12 @@ Another Straumr version gets a notice on screen, not a refusal. A game and a ser
 - **The water can hurt a player.** Whirlpools and the Strid pull swimmers under, white water shoves them, and a hole low in a dam's wall pulls swimmers through it. To turn these off, set `[05 Sea] Whirlpools` and `[06 Swimmers] Strid`, `Rapids` and `Wading` to 0, and `[09 Building] DragUnder` to false.
 - **Back up `BepInEx/config/Straumr-water` with the world.** Dams, kept pools and free water each keep a file there, written with the world's save.
 - **If you remove Straumr,** your world loads as before. Tested on a lab server: a world saved with dams, a kept pool and a cofferdam was started without Straumr and loaded every object, with no new error. Your walls stay as walls; the ponds and drained rings are plain Valheim water again (that last part was not looked at in a game). Straumr's files stay in `BepInEx/config`.
+- **It needs more memory than 0.1.7.** Straumr keeps a map of where water runs in your world. Only the server, or the game that hosts, does this. Making it took between 170 and 990 MB in my tests, and larger worlds take more. On a small rented server, leave 1 GB free. See [Files](#files).
 - On a dedicated server, keep `[01 Start here] RiverLevels` on (the default). Dams need it.
 
 ### Riverheim 1.2 and 1.3
 
-Both work with 0.1.7. Straumr 0.1.2 cannot read Riverheim 1.3: if your rivers broke after you updated Riverheim, update Straumr.
+Both work with 0.1.8. Straumr 0.1.2 cannot read Riverheim 1.3: if your rivers broke after you updated Riverheim, update Straumr.
 
 To move a world from Riverheim 1.2 to 1.3:
 
@@ -44,14 +45,58 @@ To move a world from Riverheim 1.2 to 1.3:
 
 ### Upgrading
 
-- **From 0.1.6:** a world saved by 0.1.6 loaded on 0.1.7 with no world damage and no error (tested). Going back to 0.1.6 and up again also gave no error, but 0.1.6 drops what it cannot read: see the next point.
-- **Do not go back to 0.1.6 on a world saved by 0.1.7.** 0.1.6 holds at most 16 ways round a pool and reads basin shapes 2 to 5 only. It drops a kept-pool line it cannot read, and its next save writes the file without it. So every pool this version writes with 17 to 64 ways, and every shape-6 basin (the basins under falls), is lost for good if the world goes back to 0.1.6.
+- **Before you update, copy `BepInEx/config/Straumr-water`** together with your world. That folder holds your dams, pools and free water.
+- **Coming from 0.1.7?** Ponds and lakes can settle at a new level, because more places where water can leave are counted. A pond held by fences, gates or grates can drop. A pond behind a second wall can stand higher. If a pond looks wrong, load the world once more, then type `straumr refresh`. It can take some minutes, and it deletes nothing.
+- **The first load of a world after an update is slower than later ones.** The same goes for the first load after you add or change any mod. See [Files](#files).
+- Small worlds saved by 0.1.5, 0.1.6 and 0.1.7 were loaded on 0.1.8 on a test server. The dam in each was there, the water stood at the same level, and there was no error.
+- Going back to 0.1.7 with a world saved by 0.1.8 was tried on a small world: the dam was still there, at the same level. 0.1.7 does not show the overflow ponds. Keep the copy you made before the update.
+- **Do not go back to 0.1.6 on a world saved by 0.1.7 or 0.1.8.** 0.1.6 holds at most 16 ways round a pool and reads basin shapes 2 to 5 only. It drops a kept-pool line it cannot read, and its next save writes the file without it. So every pool that 0.1.7 or 0.1.8 writes with 17 to 64 ways, and every shape-6 basin (the basins under falls), is lost for good if the world goes back to 0.1.6.
 - **From 0.1.6: dams or kept pools gone after a restart?** 0.1.6 could fail to read its file once and then save an empty one. The old file is not deleted. It is in `BepInEx/config/Straumr-water/`, named `<world>.txt.kept-<date>-<time>` (kept pools) or `<world>.dams.txt.kept-<date>-<time>` (dams). Close the game (and stop the server). Delete or move the new `<world>.txt` or `<world>.dams.txt`, then rename the kept file back to that name.
 - **Settings:** see [the upgrade rule](#settings).
 
 ### Building with water: where to look
 
-The rules for dams, gates, breaches, cofferdams and kept pools are in [Features](#features) (Dams and ponds, Cofferdams, Kept pools). The numbers behind them are in [Limits](#limits). In play, `straumr dam` tells you each dam's state, its pond's level and what the river below carries. `straumr dam show` marks where each dam within 1 km spills or where its water goes round, with a beam and a label. `straumr dam off` clears the marks. If a wall makes no pond, see [FAQ and troubleshooting](#faq-and-troubleshooting).
+The rules for dams, gates, breaches, cofferdams and kept pools are in [Features](#features) (Dams and ponds, Cofferdams, Kept pools). The numbers behind them are in [Limits](#limits). In play, `straumr dam` tells you each dam's state, its pond's level and what the river below carries. `straumr dam show` marks where each dam within 1 km spills or where its water goes round, with a beam and a label. `straumr dam off` clears the marks. `straumr refresh` looks at the dams and overflow ponds round you again. If a wall makes no pond, see [FAQ and troubleshooting](#faq-and-troubleshooting).
+
+### If something looks off
+
+Straumr is a beta. If a part gives you trouble, switch it off and go on playing. Change the file `BepInEx/config/wackah.straumr.cfg` and save it. The game or server reads it again within a few seconds. "Server" means the server's file, or your own when you play alone or host: a player who joins a server gets the server's value.
+
+| What you see | What to do | Who | Load the world again? | What stays |
+|---|---|---|---|---|
+| A pond or dam stands wrong, for example after an update | `straumr refresh` for 500 m round you, `straumr refresh all` for the whole world | You, when alone or host. On a server only its admins | No | Everything. It looks at each dam and overflow pond again, two at a time, and says when it is done. It can take some minutes: 8 dams and 15 ponds took 3 to 6 minutes. It deletes nothing. A pond may rise or fall. It needs `DamsEnabled` on |
+| Dams or their ponds are wrong | `[01 Start here] DamsEnabled` = false | Server | Yes, to clear the ponds made by overflow | Walls stay as walls. The saved dams stay in the file |
+| A walled-off pit drains or fills wrongly | `[01 Start here] CofferdamsEnabled` = false. The water comes back into the pits | Server | No | Walls, and the saved rings |
+| A dug basin or an overflow pond is wrong | `[01 Start here] PoolsEnabled` = false. Basins lose their own water, and water below a dam fills no hollows | Server | No | The saved pools |
+| Water runs over land where it should not | `[01 Start here] FreeWaterEnabled` = false. A plain strip is drawn where a pond runs round its dam | Server, for everybody | No | Dams and ponds |
+| The same, in your game only | `[01 Start here] FreeWaterEnabled` = false in your own file. You do not see or feel that water any more | Each player | No | Everything |
+| Waterfalls look broken | `[13 Built water] SpillSheets` = false. This hides the picture only. The water still flows, and deep water on a wall top still pushes you | Each player | No | Everything |
+| Boats are pushed about | `[01 Start here] Boats` = 0. No current or wave moves a boat | Server | No | Everything |
+| Swimmers are pushed or pulled | `[01 Start here] Players` = 0 (currents, white water, the Strid, whirlpools, holes in dams, surf) and `[06 Swimmers] Wading` = 0 (on foot). For creatures: `[06 Swimmers] Mobs` = 0 | Server | No | Everything |
+| Rivers flood after rain | `[01 Start here] Weather` = false. Rain then changes no river, neither its level nor its speed | Server | No. The rivers go down over some minutes | Everything |
+| The sea rises and falls too much | `[01 Start here] TideRange` = 0 and `[05 Sea] StormSurge` = 0 | Server | No | Everything |
+| Logs float off or behave oddly | `[08 Logs] LogDrift` = false. Logs are as in plain Valheim | Server | No | Everything |
+| Other things float off | `[08 Logs] Items` = 0 and `[05 Sea] WaveDrift` = 0 | Server | No | Everything |
+| Water sounds are wrong | `[14 Sound and HUD] SoundEnabled` = false | Each player | No | Everything |
+
+**Switching a part on again.** Switch it on and load the world again. Dams, rings and pools are back with the water they had at the last save before you switched them off. Without loading again, dams and rings are found anew when a player comes near, as if they had stood there for a long time or were just built: a pond can start full or fill again.
+
+**Three switches do less than their name says.**
+
+- `FloodsEnabled` = false: small rivers no longer flood, but the great rivers still rise a little with rain. For no rain at all use `Weather`.
+- `CurrentsEnabled` = false: rivers and the sea lie still, but water at a dam and free water still carry you.
+- `Seasons` = false: rivers no longer follow the seasons. With the Seasons mod installed, the sea still goes still before a freeze, and its ice still counts.
+
+### Files
+
+`BepInEx/cache/Straumr` holds what Straumr works out once for each world: the river levels, their cross sections and the map of where water runs (22 MB on one world). After an update of Straumr, or after any mod is added or updated, the first load of a world makes them again. On one world the map took 13 to 17 seconds beside the game. Later loads read it from the disk. You can delete the folder at any time. It is not part of your save. Do not mix it up with `BepInEx/config/Straumr-water`, which holds your dams, pools and free water: back that one up.
+
+`BepInEx/config/Straumr-shapecache.bin` holds the measured shapes of all building pieces, so that Straumr measures each only once. The first start with new building mods is slower. If you delete the file, it is made again.
+
+**A damaged file of the dams.** A line that cannot be read costs that one dam. The other dams load, and the line stays in the file as it was. Two cases are different, and the log says so:
+
+- The line that starts with `transit` (water on its way between dams) is damaged: no dams are read, and nothing about dams and cofferdams is saved until it is mended. Stop the server. Then put back a backup, or delete that one line: the dams and ponds stay, only the water on its way is lost.
+- The top of the file is damaged, or the file belongs to another world: it is set aside with `.kept-` and the time in its name. The dams that stand are found again as they are.
 
 ## Features
 
@@ -71,38 +116,57 @@ The rules for dams, gates, breaches, cofferdams and kept pools are in [Features]
 - Rocks, logs, posts and walls that break the surface bend the current, with slack water and a small back-eddy behind them; the water stalls against their upstream face. A rock counts only as big as the part of it the water meets at the surface. A stone just under the surface doesn't stop it. A wall across a channel stops the flow, and the water above it lies still.
 - **Eddies behind the ground**: where a sand bar, an island or a point sticks out into a river, the water past its end curls back into its lee, and over a bar that is out of the water or barely covered the river splits round it instead of running over. It goes by how much water covers the ground right then (the tide, the river's level, the waves), so it comes and goes with them (`[02 Rivers] LeeEddies`).
 - Bends push surface water to the outside bank, shallow rivers alternate pools and riffles, and side rivers meet in a swirling seam.
-- **Weather and seasons:** rain swells the creeks first and the big rivers later; a thunderstorm swells them more. The rain is the lowlands' (Meadows, Black Forest, Plains, Mistlands) as Valheim draws it for each weather spell, worked out again from the server's clock, so it is the same for every player wherever they stand. With Seasonality, spring snowmelt runs high and winter runs low (or freezes, if Seasonality freezes the water). The rivers' levels follow all of it.
+- **Weather and seasons:** rain swells the creeks first and the big rivers later; a thunderstorm swells them more. The rain is the lowlands' (Meadows, Black Forest, Plains, Mistlands) as Valheim draws it for each weather spell, worked out again from the server's clock, so it is the same for every player wherever they stand. With Seasonality or Seasons, spring snowmelt runs high and winter runs low (or freezes, if that mod freezes the water). The rivers' levels follow all of it.
 - Dig a channel below the water line between two waters and the current runs through it, in your game.
 
 **River levels**
 - Rivers stand above the sea. Running water needs a slope to push it, so each river's surface climbs gently from the sea toward its source, worked out from the speed the river shows: steeper where it runs fast and narrow. On the Riverheim world it was checked on, the banks let rivers stand up to 1.34 m above the sea in an ordinary season (`[01 Start here] RiverLevels`; `RiverLevelScale` makes them higher or lower).
 - The banks decide how high. Where a 64 m square's water can't rise to the river's full height without spilling over land away from the river or leaving ponds in hollows, it stands lower there, and the river runs down into it at up to 3 cm a metre (see *Chutes*).
 - The water slopes smoothly from one square to the next, with no steps at their edges. Swimming, boats and floating things meet the same surface you see.
-- With Seasonality the rivers stand higher in spring and lower in winter: how high goes with how fast they run, squared, so mid-spring's 1.4 times the speed stands about twice as high where the banks allow. In spring they may also spread over more of the low ground beside them, the flood plains (`[03 River levels] SpringFlooding`; `RiverFlooding` says how far they may spread at all), which dry out again as the season turns; rivers fed by mountain snow rise in the afternoons. In Seasonality's freeze the water stands still under the ice at its winter level: rivers, dam ponds and kept pools where they stood, the ice drawn and walked on at that level, and a river runs on under the ice into a pond at its winter flow, so the pond holds its level through the winter (since 0.1.7).
+- With Seasonality or Seasons the rivers stand higher in spring and lower in winter: how high goes with how fast they run, squared, so mid-spring's 1.4 times the speed stands about twice as high where the banks allow. In spring they may also spread over more of the low ground beside them, the flood plains (`[03 River levels] SpringFlooding`; `RiverFlooding` says how far they may spread at all), which dry out again as the season turns; rivers fed by mountain snow rise in the afternoons. In Seasonality's freeze the water stands still under the ice at its winter level: rivers, dam ponds and kept pools where they stood, the ice drawn and walked on at that level, and a river runs on under the ice into a pond at its winter flow, so the pond holds its level through the winter (since 0.1.7).
 - Rain raises them a little, following the great rivers, which swell later and less than the creeks. With `[01 Start here] FloodsEnabled` on it raises them by each river's own size's rain (see *Floods*).
 - The levels change at most once a weather spell (five minutes into it), and a new level fades in over half a minute. Every player's game works the same surface out from the world, the shared settings and the server's clock.
+- **A river slows down where a pond stands in it** (since 0.1.8). Its level above the pond does not rise.
 - Driftwood washes up just above each river's spring high water: a strandline that shows how high the water can come.
 - Valheim's own worlds barely show it: their banks are low and their rivers slow.
 
 **Dams and ponds** (experimental, on by default: `[01 Start here] DamsEnabled`; the server's setting is everyone's)
-- Pieces you build (with any ground you raise beside them) that stand across a river from bank to bank, 10 cm or more over its ordinary level, dam it. The water backs up behind the wall as a level pool over everything joined to it below that level, at the river's own flow, until it spills over the lowest part of the wall or finds a way round.
+- Pieces you build, ground you raise, or both, standing across a river from bank to bank, 10 cm or more over its ordinary level, dam it. Raised ground alone is enough since 0.1.8. Water runs over a dam of earth as it runs over ground, not as a white fall. The water backs up behind the wall as a level pool over everything joined to it below that level, at the river's own flow, until it spills over the lowest part of the wall or finds a way round.
 - The pool fills on the in-game clock: an hour's filling takes an in-game hour (75 real seconds with Valheim's 30-minute day). Below the dam the river carries only what comes over or through the wall, and runs lower while the pool fills.
-- **Breaches and surges.** Break a wall and the pool falls through the gap as over a weir, fast at first and slowing as the head falls. The released water runs down the river as a front at real speed (the river's own current plus a long wave's speed in its depth: about 6.6 m/s on a river 3 m deep running 1.2 m/s), so you can watch it come. The river stands higher behind it. A pool downstream takes the surge into its own pool. Overtopping never breaks a dam.
+- **Breaches and surges.** Break a wall and the pool falls through the gap as over a weir, fast at first and slowing as the head falls. The released water runs down the river as a front at real speed (the river's own current plus a long wave's speed in its depth: about 6.6 m/s on a river 3 m deep running 1.2 m/s), so you can watch it come. It moves in every frame and spreads out from the river over the low land beside it. The river stands higher behind it. A pool downstream takes the surge into its own pool. Overtopping never breaks a dam.
 - **How wide and how fast.** A breach, a hole or a gap is measured along the wall, so a wall built at an angle counts its true length, and stone taken down beside a break widens it. The crest is measured the same way, so a diagonal dam doesn't spill too easily. A pour never runs faster than water can at its depth, and a pond that spills round a wall's end over a narrow col stands the weir's head over the col's real width.
 - **Gates.** A door standing in a dam's wall is a sluice gate (up to 8 a dam). Opened, it passes water over its sill, and under its lintel through an opening, both ways. A gate opens or shuts over 5 in-game minutes; the door itself swings at once. A bottom door is a low outlet, a top door a weir.
 - **Holes.** A hole broken low in the wall with pieces still standing over it, or an open gate under its lintel, draws swimmers within one and a half times its height toward it, harder the more water it passes, and takes them through if it is a metre or more each way (out below the dam, on its jet); a smaller one holds them against it (`[09 Building] DragUnder`).
+- **Fences, gates and grates** (since 0.1.8). Straumr measures the gaps of every piece from its shown shape, in bands half a metre high. A band that is less than 15 % open is a wall. The rest lets water through by its open share: a wood fence 26 %, a wood fence gate 38 %, an iron grate 28 %. A dam with such a piece in it loses water there. A cofferdam with such a piece leaks: it drains only as far as its drain can beat the leak. A grate laid flat as a floor lets nothing fall through: the gaps are looked through from the side only.
 - **Breaches and spilling crests.** A swimmer over an opening open to the top (a breach's gap, a notch, a stretch of crest the pond spills over) where the water over its sill is 0.5 m deep or more is carried out over it at the water's speed there (at most `[02 Rivers] MaxSpeed`), eased in over the last metre before the wall's face and on to the far side of the wall's footprint; before it, on the pond's side, the pond's drift carries them toward where it leaves; on a stretch of wall that passes no water they are held. Where a drowned hole holds them, the hole's rule applies, not this. Switched with `[09 Building] DragUnder`.
 - **Two dams in a row.** The water between them is a cofferdam while nothing flows into it. Once the upper dam's pond pours into it, it fills as the lower dam's pond. If the upper dam breaks into a dry ring, the ring fills over the timing curve (see Cofferdams) and then the two come level. Where the dams are so close that the upper breach opens straight into the lower pond's water, the two become one water held by the lower wall. Water is neither made nor lost at the hand-over. Where the upper dam's water goes round it and comes back into the river below the lower dam, the lower pond doesn't get the whole river. Break the upper wall and the lower pond falls to the open water above it.
+- **Two ponds that meet.** When the lower pond rises over the upper wall, the two become one water at one level. Build a wall between them and they part again.
+- **A second wall in a pond's shore** now really holds the water (since 0.1.8), so a pond behind one can stand higher than in 0.1.7. A door in such a wall counts as shut, also while it stands open: the pond then looks for its way out elsewhere and can stand up to about 1.3 m too high. A door in the dam itself works as before.
+- **Overflow makes real ponds** (since 0.1.8). Water that leaves a dam runs downhill. If it comes to a hollow, it fills the hollow and makes a pond there. When that pond is full it spills on to the next hollow, until the water meets a river, a lake or the sea. If the next hollow has no lower way out of its own, it fills too, and then the two become one pond. That pond runs out over its lowest rim. If you dig or build so that they part again, each keeps the water that stood in it. You did not dig these ponds and you do not own them: they are there as long as water comes. They are saved with the world, they are on the map, and they do not count toward the 64 kept pools. [Very large worlds](#works-with) have no such ponds.
 - **Water it's open to.** A pond open to other water (the river above it round the wall's end, another channel of a braided river, or the river above through a broken upper wall) can't stand above that water by more than its flow needs to get through the opening. Where the water can go round, the dam lets it go round at the river's own level.
-- **Free water** (beta, on by default: `[01 Start here] FreeWaterEnabled`, each game's own). Where a dam's pond runs round the dam over land (its way round: a dug canal, a low saddle), the server runs Straumr's free-water engine on the 1 m ground there, your digging included, and every game draws that water in place of the old flat ribbon. The flow is still the dam's own: the engine routes and draws it and makes none. See *Free water* below.
+- **Free water** (beta, on by default: `[01 Start here] FreeWaterEnabled`, each game's own). Where a dam's pond runs round the dam over land (its way round: a dug canal, a low saddle), the server runs Straumr's free-water engine on the 1 m ground there, your digging included, and every game draws that water in place of the old flat ribbon. Past that engine's box the water runs on over the ground. The flow is still the dam's own: the engine routes and draws it and makes none. See *Free water* below.
 - **Logs and floating things over the crest.** Where the water crossing a dam's crest is deep enough to float a thing, runs at 0.05 m/s or more, and the opening is at least as wide as the thing is thick (and under a lintel the thing clears it), a floating thing goes over, in your game and on the server's log drive alike. Over a free crest that is a head of about 0.6 m for a fir or pine log and about 2.2 m for oak, so oak usually stays caught. A log longer than a notch is wide, lying across it, jams until you turn it. A thing that went over takes no impact damage for 10 s. Boats: `[07 Boats] BoatsOverCrest` (off by default).
-- **The falls (new look in 0.1.7).** Where a pond pours over a crest, over blocks or through a breach, the falls are one sheet that follows each piece's real shape and falls off every free edge. In daylight they are glassy at the brink and white with the drop. Basins under the falls keep their water. When you place or break a piece, only the water it reaches is drawn again, over about half a second. `[13 Built water] FallsSeeThrough` (yours only) sets how much you see through the falls. What is still rough is in [Limits](#limits) and [Known issues](#known-issues).
+- **The falls.** Where a pond pours over a crest, over blocks or through a breach, the falls are one sheet that follows each piece's real shape and falls off every free edge. Basins under the falls keep their water. When you place or break a piece, only the water it reaches is made again. The old fall stays until the new one is ready, and the fall and the pond's edge change in one frame. On one large dam that took about 0.65 seconds (the middle value of eight tries, with a preview of 0.1.8). What is still rough is in [Limits](#limits) and [Known issues](#known-issues).
+- **The look of the falls** (new in 0.1.8). `[13 Built water] FallsLook`, yours only, not sent by a server. It changes at once, also while you play. `FallsSeeThrough` sets how much you see through the falls, in every look. Water on wall tops and frozen falls keep their own colours.
+
+  | Look | What you see |
+  |---|---|
+  | Soft (start) | pale grey-green water with many fine white streaks |
+  | Old | darker green water with a few broad white streaks |
+  | Mix | halfway between Soft and Old |
+  | White | the most white, in fine streaks from top to bottom |
+  | Turquoise | bright blue-green water with a few white streaks |
+  | Clear | calm green water with only a little white; you see more of the wall behind it |
+  | Wild | dark water with strong white foam right from the edge |
+  | Peat | brown water, as from a bog, with a few white streaks |
+
 - **The look.** A dam's pond is drawn as a body of water of its own with the game's water look, its edge on the ground's own shoreline and the wall (`[13 Built water] OwnSurface`, each player's own). Where it pours over the wall or through a breach, the water hangs off the pond's edge down the wall (`[13 Built water] SpillSheets`). A pond is drawn to its own shore up to 896 m from you, also where the ground is not loaded in your game (made from the world's own ground, replaced by the real ground when the zone loads; far zones show no digging until they load). A thick fall is drawn with its two layers joined at the sides, so a fall's edge is not seen as two sheets.
 - **Sleeping and time skips move the dams' clock too.** After a night's sleep, a filling or draining pond has moved on by the night's time, as if you had watched. This is correct, not a bug. A console time skip does the same.
 - Dams are written to `BepInEx/config/Straumr-water/<world>.dams.txt` by the server with the world's save, and only then. Free water has its own file beside it (`<world>.free.txt`, see *Free water*). A restart resumes a filling pool, a spill or a breach where the world was saved: after a clean stop that is where it was, and after a crash or a kill it is the last world save. A dam standing with no record there (a world from before, or `[01 Start here] DamsEnabled` just turned on) is taken as long closed, its pool full.
 
 **Cofferdams** (experimental, on by default: `[01 Start here] CofferdamsEnabled`)
 - A patch of river, lake or sea walled off on every side by pieces standing at least 10 cm above the highest water outside (the river's level, plus the highest spring tide and a full storm's surge where the tide reaches), with no gap, is a cofferdam. Ground or a bank may close the ring too.
+- A ring with fences in it leaks (see *Fences, gates and grates* above).
 - Its water falls at `[09 Building] CofferdamDrainRate` (0.5 m a real minute) until the bed lies bare. Break the ring and the water fills back in through the gap as over a weir. An enclosure built before the setting is turned on drains too.
 - `[13 Built water] WaterMask` (each player's own) hides the game's water over a drained cofferdam, so from past 128 m you see the bed inside the walls instead of flat water.
 - **Filling from a dam above: the timing curve.** A dry cofferdam below a dam that breaks fills from that dam's pond through the opening, by the head across it. That can take seconds or hours in the water's own time, and the dams' clock runs 48 times faster than the water's own time (with Valheim's 30-minute day), so a short fill would be over before you saw it. A fill plays at its own pace when it is short and is sped up only as far as it needs to be when it is long, never past the clock's own 48 times. A fill that would take 5 s of the water's own time plays in about 5 s; 1 minute in about 36 s; 80 minutes in about 2 minutes. A ring refilled by its own river, with no dam above pouring into it, is paced the same way. Only these fills are paced this way: ponds, spills and surges keep the clock's pace and the surge's own speed.
@@ -114,6 +178,7 @@ The rules for dams, gates, breaches, cofferdams and kept pools are in [Features]
 - Water you cut off from the river with ground alone keeps its own level instead of following the river: dig a basin, let the water in through a channel (from a dam's pool too), fill the channel in again, and the basin keeps the water it had, through floods and after the dam is gone. It keeps its water, not its level: dig it deeper or wider and the same water stands lower, throw earth in and it rises and spills over its rim.
 - Only water the server saw joined to the water outside and then cut off is kept: a pond it never saw joined stays as it is. A gap dug in the rim lets it fill or drain to the water outside; what it lets into a river runs down that river as a dam's release does; a door standing in its rim is a gate. Two kept pools joined by digging come level.
 - The server keeps its pools in `BepInEx/config/Straumr-water/<world>.txt`, written when the world saves.
+- Ponds made by a dam's overflow are not kept pools: they do not count toward the 64.
 
 **Floods** (experimental, on by default since 0.1.7: `[01 Start here] FloodsEnabled`)
 - Rain raises each river's level by its own size's rain, as it already speeds its current. Creeks rise within an in-game hour of a storm's start; great rivers peak about a day after the rain began and fall back over days. A high river holds the rivers running into it up at their mouths. A stretch whose low banks hold the river down in ordinary weather spills over them in a flood (`[03 River levels] FloodRoom`, `FloodPonds`). With floods off, the levels follow only the great rivers' rain.
@@ -124,7 +189,7 @@ The rules for dams, gates, breaches, cofferdams and kept pools are in [Features]
 - Wind-driven currents run along the coasts, through the sounds and between islands; shallow swamps and marshes stay mostly calm, apart from the wind's drift on their broader pools. Rips run out from open beaches, and longshore drift runs along them.
 - **Wind** drifts the surface of the sea, and of lakes and broad slow reaches too: from about 8 m off the shore, fully from about 60 m out. Running channels don't take it. A storm pushes harder than a breeze.
 - **Waves** carry floating things slowly the way they run: downwind on open water, turning in toward the beach over the shallows, so with the wind onshore driftwood, wreckage and felled logs wash up. In a full gale the drift is about 0.05 m/s far out and up to 0.3 m/s over about 10 m of water. Small boats with someone aboard take a share of it, a longship none. In a strong wind the shallows turn to surf, which pushes swimmers the way the waves run. None in a river's channel.
-- **Breakwaters**: walls and other built pieces standing in the water, and ground raised above it, keep out the waves coming from upwind. The calm is most just behind them, less further back, none past 128 m. Valheim shapes its waves only at the corners of each 64 m zone, so the calm shows across a harbour-sized basin, not behind one short wall. Boats ride the same calmer waves that are drawn (`[05 Sea] Breakwaters`; `NaturalShelter` lets the land as the world made it calm the waves in its lee too, off by default).
+- **Breakwaters**: walls and other built pieces standing in the water, and ground raised above it, keep out the waves coming from upwind. A fence shelters less than a solid wall: waves and the current go through its gaps. The calm is most just behind them, less further back, none past 128 m. Valheim shapes its waves only at the corners of each 64 m zone, so the calm shows across a harbour-sized basin, not behind one short wall. Boats ride the same calmer waves that are drawn (`[05 Sea] Breakwaters`; `NaturalShelter` lets the land as the world made it calm the waves in its lee too, off by default).
 - **Tides:** the sea rises and falls up to 0.6 m either side of its usual level twice a game day (0.8 m at spring tides). Bays behind narrow mouths rise less and later, and their mouths race in and out (about 1.5 m/s, 2 m/s at spring tides). Up river mouths the flood pushes against the river and the ebb speeds it out. Slack water comes at high and low tide, a little later each day, and the moon sets the size: spring tides at full and new moon, gentle neaps between. A storm raises the sea a little more on top (up to 0.3 m in a full storm), as far up rivers as the tide reaches.
 - **The Deep North's ice**: the game lays its sea ice at a fixed height, so the tide had put water on top of it. Over the ice the tide and the storm surge now fade to nothing, back to the full tide over about a kilometre, and tidal streams and whirlpools fade there the same way.
 - What Valheim checks against the water follows the tide: swimming, boats, floating things, building damage under water, placing water pieces, fires going out, and creatures deciding where the water is.
@@ -147,27 +212,29 @@ The rules for dams, gates, breaches, cofferdams and kept pools are in [Features]
 - A boat left to drift in a river (someone aboard, no one at the helm, sail furled and oars shipped, not moored) slowly swings round to lie along the current, bow or stern downstream, whichever is nearer: across a 1 m/s current it comes round in about half a minute to a minute, quicker in faster water. It fades out on open water.
 - A boat left empty (not moored) rides as if at anchor: it stops where it was left, swings a couple of metres either way, and in a river turns to lie along the current; board it and it's free (`[07 Boats] AnchorEmptyBoats`).
 - A line under the minimap while you're aboard a boat gives its speed through the water and over the ground, and what the current does along its heading: *"Boat 2.4 m/s through water"*, *"3.1 m/s over ground"*, *"current +0.7 (helping), running NE"*. The current there is the share of it that carries boats (`[01 Start here] Boats`). Valheim's own boats only, so far.
+- **Ponds and streams are on your map** and the minimap, in blue (since 0.1.8).
 - Ruins and other stonework the world placed don't crumble where a steep world leaves their edge hanging (`[09 Building] StandingRuins`).
 
 ### Free water
 
-Free water is beta and on by default. It is the water that runs over the ground where a dam's pond goes round the dam (a dug canal, a low saddle). A pond with no way round over land has none. Before 0.1.7 that water was drawn as a flat ribbon; the dam's record still decides how much water goes round, and the engine only routes and draws it.
+Free water is beta and on by default. It is the water that runs over the ground where a dam's pond goes round the dam (a dug canal, a low saddle), and, since 0.1.8, the water of falls that land on dry ground. Before 0.1.7 that water was drawn as a flat ribbon; the dam's record still decides how much water goes round, and the engine only routes and draws it.
 
 - **What it does.** The server sets the engine up on the 1 m ground round the dam's pass (the players' digging in, the dam's own wall shut), with the dam's pond as its source and the rivers and other ponds as held water that takes what reaches it. Each game draws the result on the ground in Straumr's sheet shader, in Valheim's water colours (`straumr freewater look own` gives the sheet's own teal in your game). What is drawn is what Valheim's water checks see: you swim where it is deep and get wet where it is shallow, logs and items float on it, boats float where it is deeper than the hull sits, and the current pushes you downhill (up to 6.35 m/s, the most a stamp holds). It has no waves of its own.
-- **What it takes over.** The way round's flat ribbon. A dam's crest, its falls, their landings, shelves, hole jets and gates are drawn as before.
+- **What it takes over.** The way round's flat ribbon. A dam's crest, its falls, shelves, hole jets and gates are drawn as falls.
+- **Falls that land on dry ground** run on from there down to the next river or hollow (since 0.1.8). In 0.1.7 that water ended after 40 m. On a dedicated server it starts some seconds after a player comes within 400 m of the dam or logs in there. It ends when every player is more than 500 m away. The dam and its pond go on as always. Checked on a test server, not yet confirmed by a player.
 - **Cut off.** When the way round is cut off (its record gone or breached, a wall across the run, a hole that drops the pond under the sill) the water is not dropped. It runs away downhill through the engine, with the source giving only what the record had passed, until nothing is wet past the sill, or it has stood still for 10 looks (under 2 L/s out and nothing in), or 180 s have passed; what still stands then (in hollows and in the cut under its sill) goes at once. If the way round passes again meanwhile, it is fed again from where the water stands.
 - **Time skips.** A clock jump (a sleep, a console time skip) is not poured over the grid: the grid takes the last look's share at the record's rate, and the rest is booked onward to where the water goes.
 - **Saved with the world.** `BepInEx/config/Straumr-water/<world>.free.txt`, written by the server with the world's save (never between saves): a header, then a line per carried dam with its water deflated. After a restart a dam's water is put back when the dam, its pass (within 2 m), its way round (within 5 cm) and its box match; else the dam is set up afresh and says why. Another world's file, or one of another shape, is put aside as `<file>.unread-<date>` and not read. A 0.1.6 world has none and sets up afresh. A server that is stopped keeps the file; remove Straumr and it stays unread.
-- **Switches.** `[01 Start here] FreeWaterEnabled` (default true) is not shared: each game and the server have their own. Off on the server (or a game hosting its world): no engine, every game draws the ribbon. Off on a game: that game draws the ribbon and feels none of it. A game with no sheet shader draws the ribbon. As an admin (or with `devcommands` on a game hosting its world), `straumr freewater off|on` sets the server's. `straumr freewater` prints what this game draws and, on the server, what it carries and costs.
-- **Limits and costs** (each number is the code's unless marked *lab*; the *lab* numbers were measured on earlier 0.1.7 development builds and were not measured again on the release build):
-  - **At most 6 dams at once** (`MostCarried`). Each look, once a second, dams that pass water round their ways round are sorted by the distance of their pass to the nearest player (a dam already carried counts 128 m nearer, so two dams at the cap do not swap), and the first six are carried. A dam past the cap draws the ribbon. Nothing is shared fairly between players: the six are the nearest to anyone. The server's log says "(the cap: 6, nearest the players first)".
-  - **The box.** The zones holding the dam's pass and the point 128 m along the way to the rejoin (or the rejoin, if nearer), each with 40 m round, at most 4 by 4 zones of 64 m (257 by 257 cells). Where the water reaches the box's edge it drains there and is booked as leaving; the old ribbon draws on from where it leaves, to the rejoin. On the world it was played on, the checked dam's record puts the rejoin 833 m on, far past any box.
+- **Switches.** `[01 Start here] FreeWaterEnabled` (default true) is not shared: each game and the server have their own. Off on the server (or a game hosting its world): no engine, every game draws the ribbon. Off on a game: that game draws the ribbon and feels none of it. A game with no sheet shader draws the ribbon. As an admin (or with `devcommands` on a game hosting its world), `straumr freewater off|on` sets the server's. Turned off, all of this water ends within seconds. `straumr freewater` prints what this game draws and, on the server, what it carries and costs.
+- **Limits and costs** (each number is the code's unless marked *lab*; the *lab* numbers were measured on 0.1.7 and not again on 0.1.8):
+  - **No fixed number of dams.** In 0.1.7 at most 6 were carried. Now every dam that passes water round over land is, set up one after another, the nearest to a player first.
+  - **The box.** The zones holding the dam's pass and the point 128 m along the way to the rejoin (or the rejoin, if nearer), each with 40 m round, at most 4 by 4 zones of 64 m (257 by 257 cells). Past the box the water runs on over the ground, up to 48 map squares of 64 m.
   - **Which ways round.** A way round is carried only where the 1 m ground's saddle lies within 24 m of the record's pass and under the pond. One the engine cannot carry keeps its ribbon and is tried again after 60 s or when its record changes. Two dams whose ways round leave by one pass (within 8 m): one is carried, the other's ribbon stays.
-  - **Cost** (*lab*, the checked dam, the dam of the played world, on a Mono server, 14.85 m³/s, a run of 150 m): 25 to 28 ms of a worker thread each real second, 2.9 MB (a box of 2 by 2 zones 1.3 MB, 4 by 4 zones 5.4 MB), the main thread 0.017 ms a frame while steady. Ways round past a wall's end that enter the river within 7 m cost 1 to 9 ms. Six like the checked dam: about 170 ms a second of one worker core and 18 to 32 MB. A client's frame cost with six carried dams is not measured yet.
+  - **Cost** (*lab*, the checked dam, the dam of the played world, on a Mono server, 14.85 m³/s, a run of 150 m): 25 to 28 ms of a worker thread each real second, 2.9 MB (a box of 2 by 2 zones 1.3 MB, 4 by 4 zones 5.4 MB), the main thread 0.017 ms a frame while steady. Ways round past a wall's end that enter the river within 7 m cost 1 to 9 ms. More dams cost more in the same measure.
   - **Network** (*lab*, the checked dam): 2 to 9 KB a second to a player steadily, 15 KB in the busiest second, 8.1 KB for the largest stamp. At most 16 KB a second (`SendEvery`) go to one player, the nearest dams first, and none while that player's send queue is over 10 KB (Valheim's own line for the world's sync), so a player joining waits.
   - **Save** (*lab*): the checked dam with 1,153 m³ in 2,843 cells wrote a 60.4 KB file (about 16 bytes a wet cell), and 1,380 m³ wrote 79 KB; the main thread's part of a save is 0.3 to 2.6 ms.
   - **Start** (*lab*): at a server start a way round waits for the rivers' surface over its box and is not carried until it has it, with the ribbon drawn meanwhile. On the world it was played on, the checked dam was set up 68 to 76 s after the server started, 14 to 22 s after the world loaded. A player who joins in that time sees the ribbon, then free water.
-- **Not built:** a fair share of the six between players; free water over runs longer than the box; building and editing in free water; ponds drawn by the engine itself. Free water follows the 1 m ground and the dam's rate: at a high pond at the checked dam (36 m³/s) the water at the canal's mouth stands 1.2 to 2 m over the pond, because the record's 4 m weir law and the 1 m sill disagree.
+- **Not built:** building and editing in free water; ponds drawn by the engine itself. Free water follows the 1 m ground and the dam's rate: at a high pond at the checked dam (36 m³/s) the water at the canal's mouth stands 1.2 to 2 m over the pond, because the record's 4 m weir law and the 1 m sill disagree.
 
 ### The river overlay
 
@@ -181,13 +248,17 @@ Free water is beta and on by default. It is the water that runs over the ground 
 - **[Riverheim](https://thunderstore.io/c/valheim/p/Gurebu/Riverheim/) 1.2.x and 1.3.x** both work. Back up your world before you change Riverheim's version. Riverheim 1.3 is a [Worldhalla](https://thunderstore.io/c/valheim/p/Gurebu/Worldhalla/) plugin and needs it; Straumr finds Riverheim's rivers through Worldhalla's public API by reflection, so Straumr itself still needs only BepInEx. If Riverheim's insides change again, Straumr says so once in its log and carries on with Valheim's own rivers rather than failing. Two warnings, both from how Riverheim and Worldhalla work, not from Straumr:
   - **Old 1.2 worlds convert one way.** A world made by Riverheim 1.2 loads in 1.3.x with the same terrain (checked: the generation code gives identical heights, biomes and rivers for 10 seed and preset pairs), but the first save writes Worldhalla's format, which Riverheim 1.2 can't read. A player's game asks first; a dedicated server just does it. Back up the `.fwl` and `.db` files before you move a world.
   - **Worlds made with Riverheim_Config's settings need Riverheim_Config 3.1.1 or later** on Riverheim 1.3.x, or their terrain changes.
-- **[Rivers and Lakes](https://thunderstore.io/c/valheim/p/Voxheim/RiversAndLakes/) 1.2.1 and 1.3.0** were tested with it. On a played world, Straumr found the same streams with both (357 pouring into still water or a river). Straumr reads its rivers and lakes through its API and puts currents in them. Its streams carry on as jets into still water, and its bigger lakes drift with the wind, once Rivers and Lakes shares its water with other mods. Where one of its streams comes down a fall, the jet starts at the foot of the fall, and the plunge drives it out faster (up to half again for a fall of 10 m or more). Streams that pour into a raised river meet it at the river's level. Where a stream runs into Straumr's water at the sea's level, Straumr's water is the water there. To stop Straumr's jets where its streams pour into other water: `[02 Rivers] Inflows` = false. A Rivers and Lakes river that drops beside a Straumr dam can get its own fall, mist and spray next to Straumr's falls.
-- **[Seasonality](https://thunderstore.io/c/valheim/p/RustyMods/Seasonality/):** with it the rivers run faster and stand higher in spring, with flood plains, and run slower and stand lower in winter. Straumr's ponds and falls freeze with it (*lab only*): a pond or kept pool is drawn as ice out to its shore, a dam's falls hang as still ice, and ice holds you. `[04 Seasons] IceFreeSpeed` above 0 keeps the zones where a river runs that fast open in winter. Rivers and Lakes' own ice beside a Straumr pond was not looked at.
+- **[Rivers and Lakes](https://thunderstore.io/c/valheim/p/Voxheim/RiversAndLakes/) 1.2.1 and 1.3.0** were tested with it, and 1.4.0 was played with it. On a played world, Straumr found the same streams with both (357 pouring into still water or a river). Straumr reads its rivers and lakes through its API and puts currents in them. Its streams carry on as jets into still water, and its bigger lakes drift with the wind, once Rivers and Lakes shares its water with other mods. Where one of its streams comes down a fall, the jet starts at the foot of the fall, and the plunge drives it out faster (up to half again for a fall of 10 m or more). Streams that pour into a raised river meet it at the river's level. Where a stream runs into Straumr's water at the sea's level, Straumr's water is the water there. To stop Straumr's jets where its streams pour into other water: `[02 Rivers] Inflows` = false. A Rivers and Lakes river that drops beside a Straumr dam can get its own fall, mist and spray next to Straumr's falls.
+  Its water never freezes.
+- **[Seasonality](https://thunderstore.io/c/valheim/p/RustyMods/Seasonality/):** with it the rivers run faster and stand higher in spring, with flood plains, and run slower and stand lower in winter. Straumr's ponds and falls freeze with it (*lab only*): a pond or kept pool is drawn as ice out to its shore, a dam's falls hang as still ice, and ice holds you. `[04 Seasons] IceFreeSpeed` above 0 keeps the zones where a river runs that fast open in winter. A wall broken in the frost shows its new falls as hanging ice until the thaw. A narrow run of free water past its box looks like ice but does not hold you.
+- **Seasons (shudnal's mod): first support, tell me what you see.** Straumr follows its calendar and its winter ice. On a test server freezing and thawing went right, and it ran on a Riverheim world and on a plain Valheim world. A server draws no ice, and nobody has looked at it in a game. Known: the sea stays open in the Ashlands but stands still, and `IceFreeSpeed` does nothing. Never run Seasons and Seasonality together: Seasons refuses to load.
 - **NorgerWater:** Straumr steps aside by itself: no pond, kept pool, cofferdam water or breakwater is drawn under it, and its moving surface switches off. With NorgerWater, driftwood lands above the tides only and springs get no river level. NorgerWater takes one sea level from one loaded zone, so Straumr's tide is flattened. Not tested in game. Nothing to switch off.
 - **Atlas Pirate Ships:** fixed in 0.1.7: its ships get no current until a player takes the helm. Valheim's own ships and other mods' plain player ships are carried as before. Seen working in game once, with the code of Atlas Pirate Ships 1.0.1 read. To stop Straumr carrying any boat: `[01 Start here] Boats` = 0.
 - **[ValheimRAFT](https://thunderstore.io/c/valheim/p/zolantris/ValheimRAFT/):** its vehicles are carried by currents while a player is aboard or within 20 m and they are not anchored. `[01 Start here] Boats` = 0 stops that. A vehicle or a moving body is never read as a wall by a dam or a ring.
 - **Expand World Size:** worlds of any size. Straumr reads its live world radius, the edge's width and the stretch by name when it is installed, never requiring it, and solves the sea's currents out to the world's own edge. Checked with Expand World Size 1.45 on a lab server on worlds with a 21 km radius (22 km edge), a 7 km radius (7.5 km edge) and the default; the sea solve takes about 10.7 to 13.6 s on a 22 km edge, in the background at load. Riverheim's map stays the size Riverheim made it, so a bigger radius adds sea, not land. "Stretch world" works too, and the atlas no longer undoes it in the world you play; the limits are under [Known issues](#known-issues).
-- **Undertow, Fires Valheim Galaxies and shudnal's Seasons:** not run together with Straumr. The pages of the first two say both push the sea currents, so boats and swimmers could be carried twice. If you see that, turn Straumr's sea down (`[05 Sea]` OceanSpeed, Tides, Rips, Longshore, WindDrift, StormDrift and WaveDrift to 0), or set `[01 Start here] CurrentsEnabled` = false. Untested.
+  If the world's edge is more than 16 km from the middle, Straumr makes no map of where water runs (new in 0.1.8). Water below a dam then goes on down its river and does not fill hollows. Dams and ponds should work as always, but I have not tried such a world with 0.1.8 yet. The log says it once.
+- **Undertow and Fires Valheim Galaxies:** not run together with Straumr. Their pages say both push the sea currents, so boats and swimmers could be carried twice. If you see that, turn Straumr's sea down (`[05 Sea]` OceanSpeed, Tides, Rips, Longshore, WindDrift, StormDrift and WaveDrift to 0), or set `[01 Start here] CurrentsEnabled` = false. Untested.
+- **Mods that add many building pieces:** Straumr measures each piece's shape once and keeps it (see [Files](#files)). The first start with such a mod is slower. A very large piece, such as a whole cellar, counts as solid: no water runs through its gaps. If one piece is broken, only that piece is skipped.
 
 ### Similar mods
 
@@ -197,11 +268,11 @@ Running Straumr with **Fires Valheim Galaxies** (incompletionists) is not recomm
 
 ### For mod makers
 
-Straumr has a public API for other mods (water wheels, mills, fishing, sailing AI, current charts): it reports the water's physical properties and leaves the gameplay to you. `StraumrApi.Sample(position)` gives the current, depth, tide and more in one call; also a river's rise above the sea, how full it runs, how much water it carries and whether the ground is flood plain or under flood water. `StraumrApi.Outlook(position)` gives a river's next four hours, `StraumrApi.LevelsChanged` says when the river surface round the player changes, and dams, cofferdams, gates, water power (`Work`, `BestDrop`, `HydraulicPower`) and drift paths have members of their own. Soft-depend on `wackah.straumr` and your mod works with or without Straumr installed. `ApiVersion` stays 1. The full guide, with examples and its limits, is [API.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/API.md).
+Straumr has a public API for other mods (water wheels, mills, fishing, sailing AI, current charts): it reports the water's physical properties and leaves the gameplay to you. `StraumrApi.Sample(position)` gives the current, depth, tide and more in one call; also a river's rise above the sea, how full it runs, how much water it carries and whether the ground is flood plain or under flood water. `StraumrApi.Outlook(position)` gives a river's next four hours, `StraumrApi.LevelsChanged` says when the river surface round the player changes, and dams, cofferdams, gates, water power (`Work`, `BestDrop`, `HydraulicPower`) and drift paths have members of their own. If your mod changes the shape or size of a placed piece, call `StraumrApi.WaterGeometryChanged` (new in 0.1.8), so that the falls follow. Soft-depend on `wackah.straumr` and your mod works with or without Straumr installed. `ApiVersion` stays 1. The full guide, with examples and its limits, is [API.md](https://github.com/lwackahg/Straumr/blob/v0.1.8/API.md).
 
 ### Multiplayer
 
-**Tested on a dedicated server with lab clients, with the join, config-sync and restart tests; not yet tested with a group of players.** Nobody has yet had two or more real players in the same pond, joined mid-fill or watched the same surge from two places.
+**Tested on a dedicated server with lab clients** (join, settings, restart), **and played on a private server.** A preview of 0.1.8 ran there for 4 hours 46 minutes, with up to 4 players in survival. Straumr logged no error, and the server needed no restart. Nobody built a dam that evening. Nobody has yet had two or more real players in the same pond, joined mid-fill or watched the same surge from two places.
 
 Install Straumr on the server and on every player's game. The server's physics settings are sent to everyone who joins, and players get their own back when they leave: all of sections `01 Start here` to `09 Building` (except `FreeWaterEnabled`), and `ThroughUnexplored` in `99 Admin`. That includes the white-water thresholds (`WhiteFroude`, `WhiteFroudeFull`, `WhiteMinSpeed`, in `06 Swimmers`) and `StandingRuins`; the description of each setting says whose it is. How the water looks and sounds stays each player's own choice. `[01 Start here] FreeWaterEnabled` is not shared: each game and the server have their own. A shared setting the server doesn't send is held at its default while you're on that server.
 
@@ -209,9 +280,9 @@ Tides run off the server's clock, so everyone has the same tide. The rivers' lev
 
 Dams, cofferdams and kept pools are decided by the server: it finds them, and sends each game a record with the settings; each game works the water out from that record and the server's clock, so a boat, a swimmer and a dropped item sit at the same water in every game. A game that joins late, or comes back after being far away, gets the same water. The server's own water stays at the sea's level, as with the tide: only players' games raise the rivers. On a dedicated server, dams and the server's log drive need `[01 Start here] RiverLevels` on.
 
-Players who join with an older Straumr (0.1.2), or none, are told on screen which Straumr the server runs and that their water will differ, and a player whose Straumr is another version than the server's is told both versions. 0.1.7 adds settings: the Settings section marks each one "New in 0.1.7". The dams' and kept pools' files keep their format; free water has a file of its own, which an older Straumr does not read. Free water reaches games as a new message that 0.1.6 has no code for: a 0.1.6 game on a 0.1.7 server was not tried. A player whose server has no Straumr, or an older one, is told too. An unknown or damaged part of the settings package costs only itself: the rest is read.
+Players who join with an older Straumr, or none, are told on screen which Straumr the server runs and that their water will differ. A player whose server has no Straumr, or another version, is told too. An unknown or damaged part of the settings package costs only itself: the rest is read.
 
-Mixed versions: neither side is refused, and each is told the versions differ. A 0.1.6 game joining a 0.1.7 server was not tried with free water.
+Mixed versions: neither side is refused, and each is told the versions differ. Update the server and every player together. Tried once: a 0.1.7 game could join a 0.1.8 server, the player and the server's log were both told, and that game did not see the overflow ponds. A 0.1.8 game on a 0.1.7 server was not tried.
 
 ### The seed atlas
 
@@ -234,18 +305,29 @@ The builder's hard limits and the rules behind them. Each number is from the cod
 
 Each limit says what happens at it and where you are told. Most are told only in the server's log, once.
 
-- **Dams: 16.** The server holds 16. A wall past the 16th is not taken as a dam: it stays a wall in the water. A dam taken down counts until its pond has drained. The server's log says "dams: 16 dams already; more aren't taken", once. Nothing is shown in the game.
+- **Dams: 16.** The server holds 16. A wall past the 16th is not taken as a dam: it stays a wall in the water. A dam taken down counts until its pond has drained. The server's log says "dams: 16 dams already; more aren't taken", once. Nothing is shown in the game. Every player's walls count toward the 16, so one player can take them all. Ponds made by overflow do not count.
 - **A dam's doors:** at most 8 of a dam's doors are taken as gates (lowest sills first); a door past the eighth counts as wall. An open door that is not in a dam's own wall (a side channel, a mill race, a way round) also counts as wall to the dam's pool. Leave a gap, not an open door, where the water should go round.
-- **A dam's wall** is built pieces across the river from bank to bank, 10 cm or more over its ordinary level. Raised ground beside them can complete it, but ground you raise with the hoe alone is not found as a dam. Walls and stones that do not dam a river bend the water like rocks and leave calm water behind them.
+- **A dam's wall** is built pieces, raised ground or both, across the river from bank to bank, 10 cm or more over its ordinary level. Walls and stones that do not dam a river bend the water like rocks and leave calm water behind them.
+- **Slanted walls leak.** A slope of two or more roof panels, one above the other, does not hold water back.
+- **Pieces with gaps** pass water by their open share. Less than 15 % open is a wall. A dam of fences holds only a little water back, and a cofferdam of fences leaks. A grate laid flat lets nothing fall through. See [Dams and ponds](#features).
 - **Not dams:** a wall in a river's tidal reach that the highest tide and a storm's surge can top, and a dam the water goes round at the river's own level. Overtopping never breaks a dam. A wall has to be broken.
 - **Pond reach: about 2 km.** The server looks for where a pond spills in a box 1 km square round the dam, doubled while the water reaches the box's edge under its spill level, up to 4 km square (2 km each way). If it reaches the last box's edge, the dam is not judged ("too big"): no pond rises there, the river runs as before, and `straumr dam` says "its pool would reach further than Straumr looks (N m round the dam) before it spills: not judged". A player within 150 m also gets a console line when a dam's verdict changes. Ponds longer than about 500 m were checked only in a closed-form test, not in the lab or in play.
 - **Ceiling: 60 m.** A pond or kept pool may stand up to 60 m over the sea by default (`[09 Building] Ceiling`, 9.5 to 100 m). A dam's pond is also worked out only up to 3 m over its wall's highest point. At the limit the pond stops rising and passes all that comes in: `straumr dam` says "held at the cap", and `straumr pools` says a kept pool stopped at the cap. Valheim's own water ends 10 m over the sea; above that, Straumr's own water carries it.
 - **Cofferdams: 64.** The 65th ring is not taken. The server's log says it once. A ring must hold 4 m² or more of water.
 - **A cofferdam's size.** The server looks at a ring in one 128 m square: the pieces and 8 m of water round them. A ring's pieces may stand up to about 112 m apart. Where pieces stand within half a metre of each other over more than 128 m, no ring there is judged, and a known dam among them stands as it was. The server's log says it once, and the server's own `straumr cofferdam` says it for a spot within 200 m. A ring's walls must stand at least 10 cm above the highest water outside, with no gap.
-- **Kept pools: 64.** The 65th is not taken. The server's log says it once. A kept pool is only made from a cut the server saw. A pocket under 4 m² is left be.
+- **Kept pools: 64.** The 65th is not taken. The server's log says it once. Ponds made by overflow do not count. A kept pool is only made from a cut the server saw. A pocket under 4 m² is left be.
 - **Log-drive barriers: 64.** A wall or dam across a river that catches what floats down is a barrier. The server holds 64. A barrier past the 64th is not taken: logs and items the server carries down the river with nobody near pass it, and still water does not drift toward it. The server's log says "log drive: 64 barriers already; more aren't taken", once. Nothing is shown in the game.
-- **What a joining player is sent: 400 KB at most.** The server sends its dams, kept pools, cofferdams and log-drive barriers to each player who joins, in one package. At the caps (16 dams, 64 kept pools, 64 cofferdams, 64 barriers) with every table at its largest, the package is about 375 KB (94 % of the 400; the self-test measured 373.5 KB with 8 barriers, and each barrier is 29 bytes). A package that would pass 400 KB is sent without the dams and kept pools: a player who joins then has none of them. The server's log says "the package would be ... sent without the water network's block". The played world's package is 28.6 KB.
-- **Free water: 6 dams, a box, a rule for ways round.** See *Free water*. A dam past the cap, or a way round the engine cannot carry, draws the ribbon. The server's log says the cap; `straumr freewater` on the server says why a way round is not carried.
+- **What a joining player is sent.** The server sends its dams, pools, cofferdams and log-drive barriers to each player who joins, in parts if it is more than 400 KB. A game on 0.1.7 does not know the parts: over 400 KB it gets no dams and no pools.
+- **Free water: a box, 48 map squares, a rule for ways round.** See [Free water](#free-water). A way round the engine cannot carry draws the ribbon; `straumr freewater` on the server says why.
+- When a pond rises past the top of what has been surveyed, its sheet can end short of the shore for a moment, and the log can show one `invariant 14` line. The next look puts it right.
+- After you load in, a dam's way round starts 25 to 45 seconds after you arrive.
+- After a load, a dam keeps the measurements it was saved with until a player comes near, or somebody builds or digs within 512 m. Until then its pond can stand some centimetres off (16 cm at the worst place I know). No water is lost.
+- When two ponds have become one water, part of the river that comes in between the two walls is not counted (13 % at the one place I measured).
+- Overflow ponds stand still, neither filling nor draining, after you change `RiverLevelScale`, `RiverFlooding`, `SpringFlooding`, `FloodRoom` or `FloodPonds` (`[03 River levels]`), or after Riverheim changes the land. Setting the value back wakes them.
+- One error in drawing can take the surfaces and falls of all ponds away until you leave the world. Load it again, and send me the log.
+- Ruins and rocks the world was made with can form a small closed ring beside water. Its puddle can drain and fill again by turns.
+- If you put a wall up and take it away again before the hollow behind it is full, the lake can still jump by up to about a metre.
+- With nobody near, the shore of a rising pond is put right only when somebody comes.
 
 ### Rivers and levels
 - River levels change at most once a weather spell (five minutes into it), and a new level fades in over half a minute. The seasons move them in small steps. Arriving in a world, the levels come some seconds after the currents.
@@ -270,21 +352,20 @@ Each limit says what happens at it and where you are told. Most are told only in
 - Log drives have been checked in the lab, not yet in play.
 - With Expand World Size, the sea solve at load takes about 10.7 to 13.6 s on a 22 km edge (1.5 s on a default world), and the atlas's whole-world build about 30 s instead of 9 s, with about 30 MB more memory while the field is made. The sea's currents at full flood are weaker on a big world.
 
-### How to read the falls limits
+### Older notes on the falls (0.1.7)
 
-The numbers below come from the author's own large dam (the dam the lab's captured scenes were taken from), called "the checked dam". "Older layouts" means captures of earlier layouts of that dam, not today's. The tiers are Breaking, Noticeable, Situational and Minor, as in [Known issues](#known-issues).
+These notes were made on 0.1.7 and earlier. The falls were reworked for 0.1.8 and nobody measured the notes again, so some may be gone. The list that counts is [Known issues](#known-issues). The numbers come from the author's own large dam (the dam the lab's captured scenes were taken from), called "the checked dam". "Older layouts" means captures of earlier layouts of that dam, not today's. The tiers are Breaking, Noticeable, Situational and Minor, as in [Known issues](#known-issues).
 
-### The falls and the water behind them: Noticeable
+**Noticeable**
 
 - A deck or block that catches only a little water sheds it as a full white sheet, so it looks like more water than it is. Top 113 on the checked dam: 0.070 m3/s off a 2 m edge, drawn as a sheet 4.6 m tall. A lower "Falls see-through" makes thin sheets fainter (at 15, against the default 77, the noon see-through median went 0.014 to 0.10 at the 824 view, 0.055 to 0.21 near, 0.004 to 0.12 close).
 - At a notch the pond's edge can show small upright blades and shards beside the falls.
 
-### The falls and the water behind them: Situational and untiered
+**Situational and untiered**
 
-- Pieces with holes (fences, gates, grates, ladders, open stairs, a drawbridge) are not handled well yet. At some the falls stop as at a wall; at others a sheet of water is drawn through the piece as if it were not there (seen at a fence, the X-gate, the step ladder and the wood stair). The falls' checks use boxes, so they do not see the holes. Seen in one player's 17 scene dumps; a prototype on the exact shapes of these four pieces drew no sheet through the fence.
-- Water over a block that stands on the crest can look like a glass dome. New with the deck and block water.
+- Water over a block that stands on the crest can look like a glass dome.
 - Ragged strips of water can hang under a deck. A thin strip off a deck's edge can end in the air: 1.24 m over the water at (-1044.2, 35.6, -2507.8) and 0.89 m at (-1036.9, 35.2, -2485.9), on older layouts of the checked dam. On today's layout one fall's foot stood 0.38 m over the water on the first bake after load, at (-1036.1, 38.1, -2491.8); an existing gap between two sheets near the deck at (-1038.9, 36.5, -2502.6) is 1.62 m (it was 1.56 m).
-- Seams show between neighbouring falls, and some lower edges are ragged. At the north-east end of the checked dam two neighbouring falls part as they drop; from the front it shows as a thin seam line in the sheet. Measured 1.01 m before the end fix and 1.07 m with it; one blunt foot 0.73 m (0.68 m before). Joining falls by place is not in 0.1.7.
+- Seams show between neighbouring falls, and some lower edges are ragged. At the north-east end of the checked dam two neighbouring falls part as they drop; from the front it shows as a thin seam line in the sheet. Measured 1.01 m before the end fix and 1.07 m with it; one blunt foot 0.73 m (0.68 m before).
 - At a dam's end that is not closed yet, where the pond still reaches low ground past the last crest stone, the falls at that end are thin twisted strips and the pond's surface stops short of them. The end fix adds two strips there.
 - When a crest end changes, the feet of the falls below the dam move a little (0.3 to 0.6 m in the picture checks, mostly on older layouts), and at two places on the crest film a thin strip line moved.
 - When posts or poles stand in a notch, the dam's level calculation does not see them. At the checked dam's centre notch the books use a width of 3.79 m and the grid 2.99 m (about 27 % more than gets past the posts), so the falling sheet is drawn about 0.6 as thick as the flow it carries, and the pond stands about 5.2 cm lower than it will after this is corrected.
@@ -293,13 +374,12 @@ The numbers below come from the author's own large dam (the dam the lab's captur
 - Posts, poles and trophies poke through a fall and the water parts round them. A boat or cart by a dam does not shape the falls.
 - The pond's edge can stand past a dam's end, up to about 1 to 2.7 m at a few dams, because the dam's record reaches further than its stone. On some other dam shapes the pond was drawn down into a deep slot or past a dam's end further than before; not re-measured since.
 - Past the end of a few dams the pond can dip in a straight line to the ground inside its own shore. Seen in 4 frames of the checked dam's captured scenes.
-- A sloped log at the crest is drawn dry, and pale finger-like strips show on a sloped roof slab. The change that was to remove them is not in 0.1.7.
-- Thin water over stone is darker and bluer than the pond and can show as a dark slab. The fallback that would have taken the pond's colour showed no gain and is not in.
-- Stairs and sloped stone: the falls follow the piece's real shape, and a short white sheet scrap can show above a stair's top step. Beside a stair a fall's lower edge can look jagged and stepped for a few metres. Ponds and rings still treat a stair as its full box (up to 0.87 m more). The earlier "stairs are only partly solid" reading was a fault in the lab test (a stair stood at 1e6, where physics hits drift by about 0.25 m); the live stair matches its shape to 0.01 m.
-- Fences and other pieces with real gaps (at least 15 % open in their collision) let river water through dams and rings, slowed. Pieces that look open but are solid to the physics are walls. Falls and basin rims treat every such piece as solid. Grates and fences passing water by how open they look is not in 0.1.7.
+- A sloped log at the crest is drawn dry, and pale finger-like strips show on a sloped roof slab.
+- Thin water over stone is darker and bluer than the pond and can show as a dark slab.
+- Stairs and sloped stone: the falls follow the piece's real shape, and a short white sheet scrap can show above a stair's top step. Beside a stair a fall's lower edge can look jagged and stepped for a few metres.
 - Where a stretch of falls ends beside a dry piece that stands in the pond's edge (a block whose top is just over the water), the pond's surface can end ragged there, with small holes beside the piece. The pond's edge is exact where water pours over and is cut on a 1 m grid at pieces; the two do not join there.
 
-### The falls and the water behind them: Minor
+**Minor**
 
 - A steep triangle of water at a basin's brink.
 - Small angular pieces of water at the rim between two neighbouring basins.
@@ -316,12 +396,16 @@ You see the current and foam pour out of, or into, one spot mid-river. Counted o
 
 ### Known issues in detail (numbers and causes)
 
-The README lists these in one line each. Here are their numbers and causes.
+The README lists the known issues in one line each. Here are numbers and causes, where I have them.
 
-- **Noticeable:** after a piece change the falls follow in two to three seconds and the pond's edge in up to eight. When a dam breaks, the drawn pond drops in steps and can stand up to a metre too high for some seconds. Measured in play on one large dam (about 440 pieces) on the release build: the falls 1.2 to 3.1 s after a piece change (8 changes), the pond's edge 2.2 to 7.8 s (17 changes). While the dam was broken down, the edge came 4.3 to 11.8 s late, and one capture shows the drawn pond 0.95 m over the real level; it had caught up a minute later. Cause: each rebuild of the pond first waits for a look at other mods' water round it.
+- **Noticeable: stutter while you build at a large dam.** Each piece placed or removed there makes the falls and the pond's edge again. Measured on a preview of 0.1.8, one piece taken out at a time: the longest frame was typically 148 ms, and 485 ms at worst. The first minute after you load in can stutter too, most at the first load after an update.
+- **Noticeable: falls late after a game start.** The falls of a large dam took 12 and 15 seconds to appear in two starts, and up to 38 seconds in older test runs. Until then the pond is a plain sheet.
+- **Noticeable: water through an open gate or a grate** can look like thick, dark slabs.
 - **Noticeable: springs and drains.** You see the current and foam pour out of, or into, one spot mid-river. It still happens on worlds with 1.2-style rivers.
 - **Situational: ice.** Seasonality's freeze with Straumr's ponds was checked in the lab only.
-- **Noticeable:** pieces with holes (fences, gates, grates, ladders, open stairs, a drawbridge) are not handled well yet. At some the falls stop as at a wall; at others a sheet of water is drawn through the piece as if it were not there.
+
+The rest of this list was written for 0.1.7 and not checked again on 0.1.8:
+
 - **Noticeable:** a wide sheet can pass through a stone block under it instead of ending on its top.
 - **Noticeable:** water over a block that stands on the crest can look like a glass dome.
 - **Noticeable:** ragged strips of water can hang under a deck. A strip off a deck's edge can end in the air, up to 1.24 m over the water (on older layouts of the checked dam).
@@ -336,25 +420,25 @@ The README lists these in one line each. Here are their numbers and causes.
 - **Minor:** when the server restarts, a pond that was filling or draining at that moment can come back a few centimetres lower. It finds its level again in seconds.
 - **Situational:** two dams close together in one river: if you break a gap in the upper dam while the pond of the lower dam stands higher, the water on the two sides of the gap can stand at different levels for some minutes. It levels out by itself. To clear it at once, close the gap or remove the rest of the upper dam.
 - **Minor:** after you go back to 0.1.6 and then up again, the log can show one "invariant 3" line for a dam. The dam works.
-- **Situational:** on a very large build the falls can take 7 to 15 seconds to appear after you arrive (12 arrivals logged on one large dam: 7.1 to 14.9 s; the last four, on the last three builds, 10.8 to 13.9 s; on the release build 10.8 s).
-- **Situational:** two dams close together in one river, the lower one built higher than the upper one's top: when the upper pond starts to spill, the lower pond stops rising just under the upper wall's top for about two minutes (measured once in the lab on the code of 0.1.7: 100 to 130 s), and no water passes the lower dam in that time. Then it fills and spills as normal. Cause: the lower dam's books count the upper pond's basin as empty room. The same code is in 0.1.5 and 0.1.6.
+- **Situational:** after a save and restart, one lab sequence of edits (a ring's wall broken and rebuilt in a set order) left a dam's pond holding more than a fresh look finds (76,278 m³ against 13,740 in the last lab run, 2026-12-08; the level 0.16 m lower than afresh). It has been in every lab build since 2026-11-12 and is not fixed yet; not measured again on the release build.
 - **Noticeable:** a deck that falls land on can look wet all over, also where little water runs.
 - **Situational:** a wall thinner than 25 cm across a small basin can let a little water show on its dry side.
 - **Noticeable:** a fall from a round or corner edge can split into thin strips on its way down.
-- **Noticeable:** while you place or remove pieces at a large dam with falls, the game can stutter: the falls are worked out again after each piece (measured on a dam of about 470 pieces: 50 to 120 slow frames a minute while building, the longest about half a second).
 
-### Older notes, not checked again on 0.1.7
+### Older notes, not checked again since 0.1.4
 
 - **A hole under a wall piece draws no water.** You see no water at a hole that has wall above it and the pool above that, and the pond stands lower than it should. It was also in 0.1.4.
 - **A dam across one branch** of a river that splits round an island still takes the whole river's flow, and the current just above a bypassed wall still runs into the wall.
 
 ## Settings
 
-Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply within a couple of seconds. The file has 15 numbered sections, `01 Start here` first and `99 Admin` last, and each description starts by saying whose the setting is. **Shared** settings (sections 01 to 09, and `ThroughUnexplored` in 99) come from the server when you join one (yours apply again when you leave); the rest are your own, or the server's alone. 149 settings: 86 are shared, 63 are not.
+Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply within a couple of seconds. The file has 15 numbered sections, `01 Start here` first and `99 Admin` last, and each description starts by saying whose the setting is. **Shared** settings (sections 01 to 09, and `ThroughUnexplored` in 99) come from the server when you join one (yours apply again when you leave); the rest are your own, or the server's alone. 148 settings: 84 are shared, 64 are not.
 
 **The upgrade rule.** The first start after updating from 0.1.6 or older carries your old values to their new places. A value you changed is kept. A value at the old default takes the new default. The one exception is floods: a file with floods off (the old default) has them on after the update; to keep them off, set `FloodsEnabled` to false again after the first start. The old file is kept once as `wackah.straumr.cfg.before-0.1.7`. `[Dams] SpillRamp` is retired with its code. The only default that differs from 0.1.6 is `FloodsEnabled`. The old names of the moved settings are at the end of this section.
 
-**New in 0.1.7.** 17 settings are new: 4 player switches (free water, BoatsOverCrest, CofferdamSigns, CofferdamDefault: the ones the changelog names) and 13 for the look, the log and admin.
+**New in 0.1.8.** One setting is new: `[13 Built water] FallsLook`. Two are gone: `[08 Logs] ScreenPieces` and `WallPieces`. Straumr now measures how open each piece is. If you had changed these lists, your list is no longer read, and the log says so once.
+
+**New in 0.1.7.** 17 settings were new: 4 player switches (free water, BoatsOverCrest, CofferdamSigns, CofferdamDefault: the ones the changelog names) and 13 for the look, the log and admin.
 
 **`[01 Start here]`** (shared, except `FreeWaterEnabled`): The switches and dials most people touch.
 
@@ -366,10 +450,10 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 | `Players` | 1 | How strongly the current carries swimming players (0 = not at all, up to 3). |
 | `TideRange` | 0.6 | How far the open sea rises above and falls below its usual level with an average tide (m; spring tides more, neaps less, see SpringNeap); seas behind fast straits less and later. 0 = no tide (a storm's surge still raises the sea: StormSurge 0 for none). |
 | `RiverLevels` | true | Rivers stand above the sea, rising gently toward their sources (the slope that drives their current), higher in spring and lower in winter; the water slopes smoothly from one of Valheim's 64 m squares to the next. Off: all water at the sea's level, as before 0.1.3. |
-| `Seasons` | true | With Seasonality, the rivers rise and fall with the seasons (and stop if its winter freezes the water). The seasons' strengths are in 04 Seasons. |
+| `Seasons` | true | With the Seasonality or the Seasons mod, the rivers rise and fall with the seasons (and stop if its winter freezes the water). The seasons' strengths are in 04 Seasons. |
 | `Weather` | true | Rain swells the rivers: the creeks at once, the big rivers later and for longer, and the great rivers' levels a little. The rain is the lowlands' as Valheim draws it, the same for every player. |
 | `FloodsEnabled` | true | Rain floods the rivers' levels, each river by its own size's rain: creeks rise within an in-game hour of a storm, great rivers peak about a day later; a flood spreads over the low ground beside its river. Off: the levels follow only the great rivers' rain. On by default since 0.1.7 (it was off). |
-| `DamsEnabled` | true | Built pieces standing across a river from bank to bank, 10 cm or more over its ordinary level, dam it: the water backs up behind them until it spills over the lowest part or finds a way round. Break a wall and the pool drains as a surge down the river; a door in the wall is a sluice gate. On a dedicated server it needs `RiverLevels` on. |
+| `DamsEnabled` | true | Built pieces, raised ground or both, standing across a river from bank to bank, 10 cm or more over its ordinary level, dam it: the water backs up behind them until it spills over the lowest part or finds a way round. Break a wall and the pool drains as a surge down the river; a door in the wall is a sluice gate. On a dedicated server it needs `RiverLevels` on. |
 | `CofferdamsEnabled` | true | Walled-off patches of water drain and lay the bed bare to build on; break the ring and they refill. The walls' tops must stand 10 cm above the highest water there, with no gap. Wet or dry: `CofferdamDefault`. |
 | `PoolsEnabled` | true | Water cut off from the river with ground alone keeps its own water: dig a basin, let the water in through a channel, fill the channel in again, and the basin keeps what it had, through floods and after a dam is gone. The server keeps its pools in `BepInEx/config/Straumr-water/<world>.txt`. |
 | `FreeWaterEnabled` | true | Beta. Where a dam's pond runs round it over land, the server runs the free-water engine and every game draws that water in place of the old ribbon. Not shared: on the server (or a game hosting its world) off means no engine and every game draws the ribbon; on a player's game off means that game draws the ribbon and feels none of it. Admins can also use `straumr freewater off|on`. New in 0.1.7. |
@@ -397,7 +481,7 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 |---|---|---|
 | `RiverLevelScale` | 1 | How high the rivers stand, times what their currents need (1: as worked out; 0.5: half as high). |
 | `RiverFlooding` | 0.5 | How far raised rivers may spread over low ground beside them: each 64 m square's water may grow by up to this share of the water it already has (0.5: marshes and flood plains fill; 0.15: banks get wet, flat meadows mostly stay dry). Where a river would spread further, it stands lower there instead. |
-| `SpringFlooding` | 4 | In spring (with Seasonality), how many times RiverFlooding's spread the rivers may take: flood plains fill with the melt and dry out again as the season turns, a step at a time (1: the same all year). |
+| `SpringFlooding` | 4 | In spring (with Seasonality or Seasons), how many times RiverFlooding's spread the rivers may take: flood plains fill with the melt and dry out again as the season turns, a step at a time (1: the same all year). |
 | `FloodScale` | 1 | How much of the rain's swell the rivers' levels take (1: as much as their currents; 2: twice, so floods stand higher; 0: none). The currents don't change. |
 | `FloodRoom` | 8 | In a flood, how many times RiverFlooding's spread the rivers may take over low banks and flood plains (8: a 64 m square's water may grow to five times itself). Where a flood would spread further, it stands lower there instead. |
 | `FloodPonds` | 256 | In a flood, how much water may stand in hollows apart from the river in each 64 m square (square metres; outside floods 16): rain pooling in low ground. |
@@ -413,7 +497,7 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 | `RainSwell` | 0.3 | How much faster the rivers run after a good rain (0.3: 30% faster). |
 | `StormSwell` | 0.6 | How much faster the rivers run after a thunderstorm (light rain about a third of RainSwell). |
 | `Snowmelt` | 0.35 | In spring, how much faster rivers fed by mountain snow run at the late-afternoon peak of the melt than at dawn. |
-| `IceFreeSpeed` | 0 | With Seasonality's winter freeze: a 64 m zone where a river runs at least this fast (m/s: its rapids and narrows, about 2.2) stays open, as do the strongest tidal races and whirlpools. Seasonality freezes whole 64 m squares, so open water shows as square holes in the ice. 0 = everything freezes. |
+| `IceFreeSpeed` | 0 | With Seasonality's winter freeze: a 64 m zone where a river runs at least this fast (m/s: its rapids and narrows, about 2.2) stays open, as do the strongest tidal races and whirlpools. Seasonality freezes whole 64 m squares, so open water shows as square holes in the ice. 0 = everything freezes. With the Seasons mod everything freezes, whatever is set here. |
 
 **`[05 Sea]`** (shared): Tides, ocean currents, storm surge, surf, wind drift, whirlpools, and how waves are calmed.
 
@@ -423,7 +507,7 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 | `OceanSpeed` | 0.8 | The typical open-sea current (m/s): wind-driven gyres, seeded from the world, along the coasts and through straits. 0 = none. |
 | `StormSurge` | 0.3 | How far a full storm raises the sea on top of the tide (m), growing with the wind squared, so a breeze adds next to nothing; it reaches up rivers and into bays as far as the tide does, and comes and goes at the tide's own pace. 0 = off. |
 | `SpringNeap` | 0.35 | How much bigger spring tides are than the average, and neap tides smaller (0.35: springs x1.35, neaps x0.65; 0 = every day the same). |
-| `TidalMonth` | 16 | Without Seasonality: game days from one full moon to the next (spring tides every half of it, neaps between). With Seasonality each season is one lunar month, full moon as it begins. |
+| `TidalMonth` | 16 | Without the Seasonality or the Seasons mod: game days from one full moon to the next (spring tides every half of it, neaps between). With one of them each season is one lunar month, full moon as it begins. |
 | `Whirlpools` | 1 | Whirlpools off the ends of tidal straits, turning near the peak of each tide: how hard they spin (1: as fast as the strait's tide; 0 = none). |
 | `WhirlpoolFunnel` | 3 | How deep a whirlpool's surface sinks toward its eye, times what its spin would hold (1 = physical; 0 = flat; up to 6; at most 4 m). |
 | `Rips` | 0.8 | Rip currents off open beaches when the wind blows onshore: narrow jets out to sea that come and go (m/s in a gale; 0 = none). Swim along the beach to get out of one. |
@@ -473,8 +557,6 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 | `ServerDrive` | true | Logs and floating items in a river with nobody near are carried on down it until a barrier catches them; a player coming near takes them over. On a dedicated server it needs `RiverLevels` on. |
 | `ServerItems` | true | With ServerDrive: floating items (wood and anything else with a float) are carried too, not only logs. |
 | `CaughtIsBase` | true | An item lying caught at a barrier (within 40 m upstream of it) counts as inside a base, so Valheim doesn't remove it an hour after it was dropped. |
-| `ScreenPieces` | (empty) | Piece prefab names (comma-separated) taken as screens whatever their colliders say: they pass water and catch everything floating (e.g. iron_grate, whose collider is solid). |
-| `WallPieces` | (empty) | Piece prefab names (comma-separated) taken as walls whatever their colliders say. |
 
 **`[09 Building]`** (shared): Dams, cofferdams and the ruins rule: the server decides and every game follows.
 
@@ -542,6 +624,7 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 |---|---|---|
 | `SpillSheets` | true | Where a dam's pond pours over its wall or through a breach, draw the water hanging down the wall as moving water. |
 | `OwnSurface` | true | A kept pool, and a dam's pond, drawn as a body of water of its own at its level instead of bending the river's sheet up to it. Off under NorgerWater. |
+| `FallsLook` | Soft | Yours only. The look of waterfalls: Soft, Old, Mix, White, Turquoise, Clear, Wild or Peat. Changes at once, also while you play. What each one looks like is under [Features](#features). New in 0.1.8. |
 | `WaterMask` | true | Over a drained cofferdam, hide the game's water with the mask Valheim's own ships use to keep it out of their hulls, so the pit seen from past 128 m (where Valheim draws its far water at the sea's level) shows its bed inside its walls instead of water. |
 | `FallsSeeThrough` | 77 | Yours only. How much you see through falling water. Lower is more see-through. 15 is clearly see-through. The range is 10 to 120. New in 0.1.7. |
 | `FarRivers` | true | Yours only. Rivers are drawn out to about 900 m past the zones loaded round you, so they do not come in zone by zone as you walk (only the big ones past about 450 m). A picture only: the currents, foam, waves and sound stay with the loaded zones. Off: past the loaded zones the rivers lie at the sea's level, as before. New in 0.1.7. |
@@ -582,7 +665,7 @@ Everything is in `BepInEx/config/wackah.straumr.cfg`, and most settings apply wi
 
 ### Where the settings were before 0.1.7
 
-Settings that moved, by their new place. Settings that did not exist in 0.1.6 (marked "New in 0.1.7" above) are not listed.
+Settings that moved, by their new place. Settings that did not exist in 0.1.6 (marked "New in 0.1.7" above) are not listed. `[LogDrive] ScreenPieces` and `WallPieces` are gone since 0.1.8.
 
 | Now | Was in 0.1.6 and older |
 |---|---|
@@ -662,8 +745,6 @@ Settings that moved, by their new place. Settings that did not exist in 0.1.6 (m
 | `[08 Logs] ServerDrive` | `[LogDrive] ServerDrive` |
 | `[08 Logs] ServerItems` | `[LogDrive] Items` |
 | `[08 Logs] CaughtIsBase` | `[LogDrive] CaughtIsBase` |
-| `[08 Logs] ScreenPieces` | `[LogDrive] ScreenPieces` |
-| `[08 Logs] WallPieces` | `[LogDrive] WallPieces` |
 | `[09 Building] Ceiling` | `[Dams] Ceiling` |
 | `[09 Building] DragUnder` | `[Dams] DragUnder` |
 | `[09 Building] CofferdamDrainRate` | `[Cofferdams] DrainRate` |
@@ -731,6 +812,7 @@ Type these in the console (F5). A command marked * needs `devcommands` first, or
 | `straumr flood` | the levels' hourly step, the flood here and ahead, and what holds the water here |
 | `straumr dam` | the dams near you, their pools, what the river below carries, and each one's gates; `straumr dam show` marks where each dam within 1 km spills, in your game; `straumr dam off` clears the marks |
 | `straumr pools`, `straumr cofferdam` | the kept pools and the cofferdams near you and their state |
+| `straumr refresh` | the dams and overflow ponds within 500 m of you are looked at again as the land stands now; `straumr refresh all` does the whole world. It can take some minutes, says when it is done and deletes nothing. A pond may rise or fall. When you play alone or host you need no `devcommands`; on a server only its admins can use it |
 | `straumr gate 0.5` | needs `devcommands`: the door you look at, set as a sluice gate that far open (0 to 1; `off` = as the door stands) |
 | `straumr work` | the water power within 10 m and the best drop within 30 m, as another mod would read it from the API |
 | `straumr drift 5` | where something floating dropped here ends up over 5 minutes (up to 10), as the water runs now |
@@ -756,7 +838,7 @@ The lab tools `selftest`, `damtest`, `spilltest`, `drivetest`, `pooltest`, `ownw
 ## FAQ and troubleshooting
 
 **I built a wall across a river and no pond rises.**
-The water most likely has another way round: a side channel, a swamp or low ground that joins the river above your wall to the river below. Run `straumr dam`. If it says the dam *"goes round it at the river's own level"*, run `straumr dam show` to see where the water leaves. This is common on flat, braided land such as river deltas and swamps. Wall off the way round as well, and the pond rises until it finds the next way out. Also check that the wall reaches from bank to bank and stands 10 cm or more over the river's ordinary level. Raised ground alone is not a dam. If the pond would reach further than about 2 km round the dam, it is not judged: `straumr dam` says so. See [Limits](#limits).
+The water most likely has another way round: a side channel, a swamp or low ground that joins the river above your wall to the river below. Run `straumr dam`. If it says the dam *"goes round it at the river's own level"*, run `straumr dam show` to see where the water leaves. This is common on flat, braided land such as river deltas and swamps. Wall off the way round as well, and the pond rises until it finds the next way out. Also check that the wall reaches from bank to bank and stands 10 cm or more over the river's ordinary level. Raised ground counts too, also alone. A wall of fences, gates or grates lets the water through. If the pond would reach further than about 2 km round the dam, it is not judged: `straumr dam` says so. See [Limits](#limits).
 
 **My pond stops rising.**
 It has reached its spill level: the lowest part of the wall, or a way round. `straumr dam show` marks it. A pond also stops at its ceiling (60 m over the sea by default: `[09 Building] Ceiling`); `straumr dam` then says "held at the cap".
@@ -764,8 +846,17 @@ It has reached its spill level: the lowest part of the wall, or a way round. `st
 **My old walls turned into dams, or my rings are draining, after I updated.**
 Dams, cofferdams, kept pools, free water and floods are on by default. To keep a world as it was, set `DamsEnabled`, `CofferdamsEnabled`, `PoolsEnabled`, `FreeWaterEnabled` and `FloodsEnabled` to false in `[01 Start here]`. On a server, set them in the server's config.
 
+**A pond stands at another level since I updated.**
+0.1.8 counts more places where water can leave, and fences, gates and grates let water through. If a level looks wrong, load the world once more, then type `straumr refresh`. See [If something looks off](#if-something-looks-off).
+
+**The first load after the update was slow.**
+Straumr works out the rivers and the ways of the water once, and again after any mod changes. Later loads read them from the disk. See [Files](#files).
+
 **Rivers broke after I updated Riverheim to 1.3.**
-Update Straumr. 0.1.2 cannot read Riverheim 1.3; 0.1.7 works with Riverheim 1.2.x and 1.3.x.
+Update Straumr. 0.1.2 cannot read Riverheim 1.3; 0.1.8 works with Riverheim 1.2.x and 1.3.x.
+
+**The log fills with `NullReferenceException` in `ZNetScene.RemoveObjects`.**
+This is a fault in Valheim, not in Straumr. When an object is gone but the game still lists it, the error comes back in every frame and nothing unloads any more. I saw it once on a test server, just after a stone wall was taken down. Start the game or the server again to stop it. The mods ValheimCommunityPatch and NullReferenceFix say that they repair it. I have not tested them for this.
 
 **Do I need Straumr on the server?**
 Yes: on the server and on every player's game. The server decides the dams, cofferdams and kept pools, and sends its physics settings to everyone who joins. See [Multiplayer](#multiplayer).
@@ -792,7 +883,7 @@ Whirlpools, the Strid, white water and a hole low in a dam's wall can do this. Y
 
 ## Known issues
 
-0.1.7 fixed the springs and drains on plain Riverheim 1.3.1, the far flat ponds, the falls' open sides, logs caught at a crest and the time-skip flood (see [CHANGELOG.md](https://github.com/lwackahg/Straumr/blob/v0.1.7/CHANGELOG.md)). This is a beta. Straumr was checked in a lab and played by one player on a dedicated server, not yet by a group of players. Most of 0.1.7's changes are lab-checked and not yet played; the entries say so where it matters.
+This is a beta. Straumr was checked in a lab, played by one player, and run for an evening on a private server with up to 4 players, who built no dam. What changed in each version is in the [CHANGELOG.md](https://github.com/lwackahg/Straumr/blob/v0.1.8/CHANGELOG.md).
 
 **Tiers**, from worst to least:
 - **Breaking:** a crash, a broken save, or water plainly wrong in ordinary play. A release does not ship with one.
@@ -811,35 +902,32 @@ No known Breaking issues.
 
 The same list as the README. Numbers and causes are in [Limits](#limits).
 
-- **Noticeable:** current and foam can pour out of, or into, one spot mid-river (springs and drains), most on worlds with 1.2-style rivers.
-- **Noticeable:** odd shapes may still look weird: logs, beams, fences, gates, pieces with holes, and round or corner edges can give thin strips, gaps or a sheet in a wrong place.
-- **Noticeable:** building at a large dam with falls can stutter while you place or remove pieces.
-- **Noticeable:** water over a block that stands on the crest can look like a glass dome.
-- **Noticeable:** ragged strips of water can hang under a deck.
-- **Noticeable:** seams can show between neighbouring falls.
-- **Noticeable:** a deck or block that catches only a little water sheds it as a full white sheet.
-- **Noticeable:** thin water running down a natural bank can be cut into teeth by the ground.
-- **Noticeable:** a wide sheet can show a comb of narrow dark gaps above a deck's far edge.
-- **Noticeable:** after a piece change the falls follow in two to three seconds and the pond's edge in up to eight. When a dam breaks, the drawn pond drops in steps and can stand up to a metre too high for some seconds.
-- **Situational:** on steps stacked one over another, a little falling water can stop on a step.
-- **Situational:** on a server with nobody online, a dam's flow waits for a player to come.
-- **Situational:** on a top fed by a strong fall, the heavy falls off its sides sit near where the water lands.
-- **Situational:** after you break the upper of two close dams, the two sides of its gap can stand at different levels for some minutes.
-- **Situational:** on a very large build, the falls can take some seconds to appear after you arrive, and the pond's edge settles when they do.
-- **Situational:** Seasonality's ice with Straumr's ponds was checked in the lab only.
-- **Minor:** a wet top whose every edge stands higher than its water pours over them without filling up first.
-- **Minor:** after a server restart, a pond that was filling or draining can come back a little lower for a few seconds.
-- **Minor:** after going back to 0.1.6 and up again, the log can show one "invariant 3" line for a dam; the dam works.
-- **Situational: an old world.** A dam on a steep river that an older version held as a drained ring heals by itself: at the first look after loading, the ring fills from the river and the dam's pond rises again. Measured once in the lab, at one place.
+- **Noticeable:** building at a large dam can still stutter. So can the first minute after you load in.
+- **Noticeable:** after a game start, the falls of a large dam can take 10 to 30 seconds to appear. Until then the pond is a plain sheet.
+- **Noticeable:** water through an open gate or a grate can look like thick, dark slabs.
+- **Noticeable:** odd shapes can still look weird. Logs, beams, fences and round or corner edges can give thin strips, gaps or a sheet in a wrong place.
+- **Noticeable:** seams, or a thin line of ground, can show where two waters or two falls meet.
+- **Noticeable:** water over a block on the crest can look like a glass dome, and ragged strips can hang under a deck.
+- **Noticeable:** the wave after a dam breaks can still look rough, or small for the size of the dam.
+- **Noticeable:** current and foam can pour out of, or into, one spot mid-river, most on worlds with 1.2-style rivers.
+- **Situational:** where a deep pond stands over two valleys, the water that runs out through the higher one can be missing from the picture. The pond's surface then ends in the air there, like a glass shelf. Its level is right. 0.1.7 does this too.
+- **Situational:** if a second wall stands in a pond's shore and has an open door or gate, the pond treats that door as shut. It can stand up to about 1.3 m too high.
+- **Situational:** a new wall built under water inside a pond, across the pond's own way out, can make the pond drop by some metres for a few minutes. Its rivers fill it again.
+- **Situational:** a wall broken while the water is frozen shows its new falls as hanging ice until the thaw.
+- **Situational:** after you break the upper of two close dams, the water between them can jump up and down by some metres, and its two sides can stand at different levels. It settles after some minutes.
+- **Situational:** on a server with nobody near, a dam's flow waits for a player to come.
+- **Minor:** after a load, a pond can stand some centimetres off until a player comes near its dam or somebody builds or digs within 512 m.
+- **Minor:** after a restart, a pond that was filling or draining can come back a little lower for a few seconds.
+- **Situational: a world from before 0.1.7.** A dam on a steep river that an older version held as a drained ring heals by itself: at the first look after loading, the ring fills from the river and the dam's pond rises again. Measured once in the lab, at one place.
 
 ### Other known issues (free water, rings, other mods)
 
-Kept from the earlier guide. None of these is in the README list. These lines were measured on earlier 0.1.7 development builds and were not measured again on the release build.
+Kept from the earlier guide. None of these is in the README list. These lines were written for 0.1.7 and not checked again on 0.1.8, so some may be gone.
 
 - **The canal's mouth.** Where free water leaves a canal, the dam's pond is drawn over the cut's mouth on its 4 m footprint, and its edge stands over the cut's floor beside the free water: 0.3 m in the first lab case, 2.7 to 4.6 m in a player's scene dumps. It stays.
 - **A ring in a pond.** A cofferdam ring in a pond that is overtopped is drawn full at once by the pond's own surface while its record is still filling. It stays.
 - **Free water: ways round past a wall's end.** Free water carries a way round only where the 1 m ground's saddle lies within 24 m of the record's pass and under the pond. In a lab test of 27 set-ups, 19 were not carried and keep the ribbon: 13 because the pond's 4 m footprint reaches past the dam's own wall (the 1 m water starts past the pass), 4 because the set-up came in the first seconds of passing water (two were carried 60 s later), and 2 at a ring. No limit was changed.
-- **Free water: a wall lower down a run.** Fixed in 0.1.7 for a dam within 512 m each way of the piece (its cut, its pass or where its way round ends): the server looks at that dam's wall at once, even after a restart with nobody near the dam. After a server start, a wall farther than that from all three is seen only once someone has come near the dam (from then on the dam's whole searched box is read again in turn).
+- **Free water: a wall lower down a run.** Since 0.1.7, for a dam within 512 m each way of the piece (its cut, its pass or where its way round ends): the server looks at that dam's wall at once, even after a restart with nobody near the dam. After a server start, a wall farther than that from all three is seen only once someone has come near the dam (from then on the dam's whole searched box is read again in turn).
 - **Free water: a high pond.** At a high pond (36 m³/s at the checked dam) the water at the canal's mouth stands 1.2 to 2 m over the pond.
 - **Free water: after a cut-off.** The drawn area barely shrinks in the first minute (a thin sheet drains at a sheet's pace, up to 180 s), and then what is left goes at once. While it drains, a new way round of the same dam elsewhere waits for it, and its ribbon is not drawn meanwhile. When it ends, what stands in hollows goes at once.
 - **Free water: the wait after a break.** The canal's water comes again 5 to 15 s after you mend or break a wall, as the falls do: the dam's record is judged again (1.6 to 3 s), then the next look.
@@ -870,35 +958,34 @@ Kept from the earlier guide. None of these is in the README list. These lines we
 ### Not built yet
 
 Limits, not faults.
-- **No backwater above a pond.** A pond does not raise the river above it. Where a dam's water is open to the river above, the water goes round at the river's own level. Planned.
-- **Dirt and dug cuts.** A block of dirt alone is not a dam. A dug low area beside a pond fills as part of that pond and empties when the dam goes. A cut dug round a dam's end back into the river just below the wall is not found yet: the pond rises over the crest, and the dug ground beside it shows dry. Planned.
-- **Free water: no fair share between players, no runs longer than the box, no building in free water.** Planned.
-- **Dead-end hollows.** A hollow with no lower exit is not a basin of its own. Planned.
+- **No backwater above a pond.** A pond slows the river above it (since 0.1.8) but does not raise it. Where a dam's water is open to the river above, the water goes round at the river's own level. Planned.
+- **Dug cuts.** A dug low area beside a pond fills as part of that pond and empties when the dam goes. In 0.1.7 a cut dug round a dam's end back into the river just below the wall was not found: the pond rose over the crest, and the dug ground beside it showed dry. Not checked again on 0.1.8.
+- **No building and no editing in free water.** Planned.
 - **Ponds have no ripples or glints.** The river's surface has them. A later version may add them.
-- **Surges follow the river's line.** A surge does not spread into side channels, round islands or into bays. Planned.
+- **Surges follow the river's line.** A surge spreads over the low land beside the river, but not into side channels, round islands or into bays. Planned.
 - **With Expand World Size: tides are untuned on resized worlds.** A bigger radius makes tidal streams about twice as fast over the same land. At "Stretch world" 2, tidal races mostly vanish. Left for later.
-- **With shudnal's Seasons** (not tried in game): both mods run but do not work together. They keep separate season clocks, and both set the water's height in winter. Straumr's currents do not stop on Seasons' ice, and its ponds do not freeze. Support is planned.
 
 ### Not checked yet
 
-- two or more real players in the same pond at once (no group of players has played it);
-- free water in play beyond its drawing: swimming, getting wet, floating, the push, its colours, the drain, the save and a restart, and a 0.1.6 game on a 0.1.7 server;
-- a client's frame cost with six carried dams;
+- dams with two or more real players at once (an evening with up to 4 players had none);
+- a dam, a freeze or a thaw with shudnal's Seasons, looked at in a game;
+- free water in play beyond its drawing: swimming, getting wet, floating, the push, its colours, the drain, the save and a restart;
+- a world with its edge past 16 km (Expand World Size) on 0.1.8;
 - Straumr with NorgerWater in game;
 - the log drive in play, and logs over a crest in play;
 - the river overlay after its fix, in play;
 - roofs, fences and docks standing in a pond.
 
-### Not in 0.1.7
+### Not in 0.1.8
 
-- A pond does not raise the river above it (no backwater yet).
+- A pond does not raise the river above it (no backwater yet); it only slows it.
 - A kept pool does not trade water with a dam's pond through a gap dug between them. The gap holds: no water passes it either way.
 
 ## Roadmap
 
 Plans, not promises; the next steps depend on what players find.
 
-- **Next:** making built water and dug channels part of one water model (free water, in 0.1.7, is its first step), so ponds, dams and the water backed up behind them follow the ground players change; then the map showing the rivers, lakes and dams players make.
+- **Next:** making built water and dug channels part of one water model (free water is its first step), so ponds, dams and the water backed up behind them follow the ground players change.
 - **Later:** stones just under the surface showing a riffle, fish that hold in seams and behind rocks, ice that freezes where the water stands, culverts and other small water works, a flood that travels down a river after rain.
 - **Further on:** water that remembers what happened: lakes filling and draining, a log jam backing a river up and then bursting; a breach's surge worked out as a true travelling wave (today it is a front that runs down the river).
 - **Not planned:** new models or textures (water wheels, mills, nets). Those belong to other mods, built on the API.

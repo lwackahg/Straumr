@@ -42,7 +42,7 @@ member removed, or its meaning changed); new members don't raise it. `InstalledA
 run time; `Version` is the mod's own version. Members added after 0.1.2 (`Discharge`, `RiverRise`, `RiverRiseUsual`,
 `RiverRiseHigh`, `FloodPlain`, `RiverStage`, `SurfaceFall`, `Outlook` and its `RiverOutlook`, `LevelsChanged`, `DriftPath`, `WaveShelter`, `WaveFactor`, `TestRain`, `StartTestRain`, `StopTestRain`, `TestRainChanged`, `Dam`, `Dams`, `DamArgs`, `DamChanged`,
 `RiverOutlook.FlowShare`, `Flooded`, `FloodDepth`, `RiverOutlook.FloodStage`, `Head`, `HydraulicPower`, `Work`, `BestDrop`,
-`SetGateOpening`, `WorkArgs`, `DropArgs` and `WorkKind`) say "Since" where they're described: before using one, check `Version` and keep the code that touches it in a class of its own (as the bridge above),
+`SetGateOpening`, `WorkArgs`, `DropArgs`, `WorkKind` and `WaterGeometryChanged`) say "Since" where they're described: before using one, check `Version` and keep the code that touches it in a class of its own (as the bridge above),
 so a mod built against a newer Straumr still loads against an older one.
 
 **Threads.** Main thread only (Unity's `Update`, `FixedUpdate`, coroutines). Nothing throws: with no world loaded,
@@ -57,7 +57,7 @@ until the new world's field is built; nothing of the last world is kept to answe
 | Field | Unit | Meaning |
 |---|---|---|
 | `InWater` | | Straumr knows the water here (see Limits for where it does) |
-| `Frozen` | | iced over by Seasonality's freeze: `Velocity` and the tide fields are zero |
+| `Frozen` | | iced over by Seasonality's or Seasons' freeze: `Velocity` and the tide fields are zero |
 | `Velocity`, `Speed` | m/s | the depth-averaged current, horizontal (y = 0): exactly what carries swimmers, bent round rocks and docks and (since 0.1.3) curling into the lee of bars, islands and points, as far as the tide, the river's level and the waves uncover them. Swimmers ride at ~1.1x it, floating items 1.18x, boats 0.6x (Straumr's `[01 Start here] Boats`) |
 | `Depth` | m | water depth, all of it: since 0.1.3 with a river's rise above the sea, and on ground a raised river has spread over |
 | `Froude` | | `Speed / sqrt(9.81 * max(Depth, 0.5))`; above ~1 the flow is supercritical |
@@ -164,7 +164,8 @@ if (o.River && o.FloodPlain && o.MinutesToOverBanks >= 0f)   // a field on the f
 - One answer to "how high, and why": the river's levels (`LevelUsual`, `LevelSpring` as the banks allow, `LevelNow` as
   drawn), how full it runs (`Stage` = `Season` x (1 + `Rain`) x (1 + `Snowmelt`)), what it carries now and as usual
   (`Discharge` = `DischargeUsual` x `Stage` x `FlowShare`: `FlowShare`, 0..3, is the share of the river's
-  water arriving here after any dam above, 1 with none), the
+  water arriving here after any dam above, 1 with none; while a storage above is falling, the flow is the flow as shown:
+  the storage's loss per second of the clock), the
   surface's fall (`Slope`), the tide's height, whether the ground is
   flood plain (`LevelUsual` < ground <= `LevelSpring`, whatever the water does now), and a `Cause` in words ("as usual",
   "rain", "snowmelt", "rain and snowmelt", "a high season", "a low season", "frozen"; the tide moves the level and a mouth's current, `Tide` and `Estuary`, not how full the river runs).
@@ -337,12 +338,12 @@ StraumrApi.DamChanged += d => Log($"dam {d.Id}: {(d.Gone ? "gone" : d.Breached ?
 var dams = new List<DamArgs>(); StraumrApi.Dams(dams);   // every dam the server has sent
 ```
 
-- Only with Straumr's `[01 Start here] DamsEnabled` on (off by default; on a server, the server's setting; a dedicated
-  server also needs `[01 Start here] RiverLevels` on) and not under NorgerWater. Built pieces (with any ground raised beside
-  them: raised ground alone isn't found) that cut a river's water in two from bank to bank, standing at least 10 cm over
+- Only with Straumr's `[01 Start here] DamsEnabled` on (on by default since 0.1.7; on a server, the server's setting; a dedicated
+  server also needs `[01 Start here] RiverLevels` on) and not under NorgerWater. Built pieces, ground raised by players
+  (alone since 0.1.8), or both, that cut a river's water in two from bank to bank, standing at least 10 cm over
   its natural level (an ordinary season's, without the tide), are a dam. The water backs up behind it as a level pool over
   everything joined to it below that level, at the river's own flow, until it spills over the dam's lowest part, finds
-  another way down round it, or reaches 9.5 m over the sea (Valheim's water ends at 10). The river below carries only
+  another way down round it, or reaches `[09 Building] Ceiling` over the sea (60 m by default). The river below carries only
   what comes over or through the dam, and a change in that (the dam closing, a breach, a gate opening) runs down the
   river as a front, at the river's own current plus a long wave's speed in its depth (V + sqrt(g d): about 6.6 m/s on
   a river 3 m deep running 1.2 m/s, in real seconds, so it can be seen running): ahead of it the river runs as
@@ -547,7 +548,7 @@ targetRpm = rimSpeed / (2f * Mathf.PI * radius) * 60f;
 ```
 
 A 1.2 m/s river on 1.2 m2 of blade gives ~260 W at 25%; a 3 m/s rapid gives ~4 kW. The rivers' speed changes with
-the season (by default x1.4 in mid-spring down to x0.8 in autumn and x0.7 in winter, with Seasonality), rain (up to 30%
+the season (by default x1.4 in mid-spring down to x0.8 in autumn and x0.7 in winter, with Seasonality or Seasons), rain (up to 30%
 faster, 60% after a storm) and, on snow-fed rivers in spring, the daily snowmelt (up to 35% at its late-afternoon
 peak). They stack: over spring's own speed, a storm and the melt together run a snow-fed river about x2.2 (x3 its
 summer speed) until `[02 Rivers] MaxSpeed` caps it, and the power goes with the cube.
@@ -636,6 +637,21 @@ StraumrApi.DamChanged        += d => Log($"dam {d.Id}: {(d.Gone ? "gone" : d.Bre
   every 75 real s; with floods off, at most once a weather spell, as before.
 - Events start about a minute after a world loads; read the current state any time (`TidePhase`, `SpringTides`,
   `StraumrApi.Flood`, `IsFrozen`).
+
+## A build whose shape your mod changes (since 0.1.8)
+
+```csharp
+Bounds before = WorldBounds(piece);                               // your own: the world bounds of all its meshes
+piece.transform.localScale *= 1.5f;
+StraumrApi.WaterGeometryChanged(piece, before, WorldBounds(piece)); // (GameObject root, Bounds before, Bounds after)
+```
+
+- Falling water runs over, down and round the pieces players build. Straumr notices a piece placed or removed by itself;
+  one whose mesh, size, place or turn your mod changes while it stands it can't notice. Call `WaterGeometryChanged` once after
+  the change, on the main thread, with the piece (or any object under it) and its world bounds before and after; for a
+  mesh swapped in place, the same bounds twice.
+- It's about the falls a player sees, so call it in every game that draws the piece. It's not for something that moves
+  all the time.
 
 ## Limits, honestly
 

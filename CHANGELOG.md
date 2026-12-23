@@ -1,3 +1,86 @@
+## 0.1.8
+
+2026-12-23. **Requires only BepInEx.** Update the server and every player together.
+
+### What you will see
+
+- **Falls follow your building faster.** After you take a piece out of a dam, the new fall is there in about 0.65 seconds. In 0.1.7 it took two to three seconds. That is the middle value of eight tries at one large dam, with a preview of this version.
+- **The fall and the pond's edge change together,** in one frame. The old fall stays until the new one is ready.
+- **Eight looks for the falls:** Soft, Old, Mix, White, Turquoise, Clear, Wild and Peat. Each player chooses with `[13 Built water] FallsLook`. The change shows at once, also while you play. Falls start in Soft.
+- **Ponds and streams are on your map** and the minimap.
+- **Water through a gate or a grate is drawn as one sheet,** as wide as the piece.
+- **Falls that land on dry ground run on** as real water down to the next river or hollow, when you play alone or host. In 0.1.7 that water ended after 40 m. On a dedicated server the water starts to run some seconds after a player comes within 400 m of the dam or logs in there. It ends when every player is more than 500 m away. Checked on a test server, not yet confirmed by a player.
+- **The streaks in a fall stay in place** when you change something beside them.
+- **When a dam breaks,** the wave down the river moves in every frame, not in steps. It spreads from the river out over the land, and no longer ends in a straight, square edge.
+- **Small gaps closed** between two ponds that meet, and between a pond and the wall that holds it. Not all of them: see Known issues.
+
+### How the water behaves
+
+- **Overflow makes real ponds.** Water that leaves a dam fills the hollows it comes to, spills on, and goes on until it finds a river, a lake or the sea. Hollows that lie side by side fill one after the other. When they are full they become one pond, which runs out over its real rim. These ponds are saved with the world and do not count toward the 64 kept pools.
+- **Fences, gates and grates let water through** by the size of their real gaps. A dam with fences in it loses water through them. A cofferdam with fences in it leaks.
+- **Fences slow the sea, they do not stop it.** The current goes through a fence, and a fence gives less shelter from waves than before. A solid wall shelters as it did.
+- **A wall of raised earth can be a dam,** with no built piece in it.
+- **Free water has no fixed number of dams.** In 0.1.7 it carried the 6 nearest a player.
+- **A river slows down where a pond stands in it.** Its level above the pond does not rise yet.
+- **Water running over a wall top or a deck pushes you gently from 25 cm** and fully from 50 cm. Before, the push came all at once at 50 cm.
+- **Taking a piece out of a large dam no longer makes the whole pond jump.** I saw one rise 1.6 m in two seconds. Every version since 0.1.3 could do this.
+- **A cofferdam inside a dam's pond gives back the water it took,** also when the river rose or fell in the meantime. Before, the pond came back too high or too low.
+- **A pond no longer runs out through a second wall.** When another wall stood in a pond's shore, the pond could find its way out behind that wall, as if the wall was not there, and stood too low. 0.1.7 did this too.
+- **A ring of walls with no open water beside it no longer stops the server's work on rings.** From that moment on, other pits and basins were not looked after until the world was loaded again. 0.1.7 had this fault too.
+- **Taking a wall away no longer makes a lake jump up.** In 0.1.7 the lake beside it could rise by a metre or more in one step. Now it keeps its level and can rise a little for some seconds.
+- **A deep pond now also runs out through a lower second valley** beside it. In 0.1.7 it could count both valleys as one: the pond stood too high, and its surface ended in the air over the lower one.
+- **Water on its way from one pond to the next is counted and saved,** so a restart in between does not lose it.
+
+### Loading, and work your PC does not do again
+
+- **River levels are kept on disk.** On one world they took 18.5 seconds to work out at the first load and 0.47 seconds to read at a later one. Both run beside the game. The files are in `BepInEx/cache/Straumr`. After an update of Straumr, or after any mod is added or updated, the first load of a world works them out again and is slower than later ones.
+- **The ponds nearest to you are drawn first.**
+- **A change at one dam looks at that dam,** not at all of them. A fall that would come out the same is not made again.
+- **A pond at rest sends nothing to the players.** Its water is sent again when a player would see it about 1 cm off, and at once when a wall or a gate changes.
+- **Falls no longer keep their old pictures in memory.** Every change at a dam left one behind until you left the world. 0.1.7 did this too. I have not measured yet how much it helps.
+- **Shorter hitches near many built pieces or ruins** when you play alone or host. Straumr looked at all of them again every 2 seconds, also when nothing had changed. Now it looks only at what changed. 0.1.7 did this too.
+- **With Rivers and Lakes,** Straumr reads that mod's water again only when it has changed. 0.1.7 read all of it every 30 seconds, which was a short hitch for every player.
+- **Loading a world a second time in one session no longer takes minutes** with mods that add hundreds of building pieces. The game could look frozen. 0.1.7 did this too. One player loaded the same world twice with such mods and saw no freeze.
+- **One broken modded piece no longer stops the others from being measured.** The log names the first one.
+- **The pattern in the falls is worked out in the loading screen.** Before, it was done when the first fall appeared, and the game stood still for that moment.
+- **A dam whose falls cannot be made no longer tries without end.** Before, it kept one core of your PC busy. Now it tries again after 5 seconds, after 30, then every 2 minutes, and when the wall or its water changes.
+- **It needs more memory than 0.1.7** on the server, or in the game that hosts. Making a new map of where water runs took between 170 and 990 MB in my tests.
+- **Very large worlds get no such map** (edge more than 16 km from the middle, as with Expand World Size). Water below a dam does not fill hollows there. Dams and ponds should work as always. I have not tried such a world in the game yet.
+
+### Other mods
+
+- **Seasons (shudnal's mod): first support.** Straumr follows its calendar, and its water freezes and thaws with it. That ran right on a test server, on a Riverheim world and on a plain Valheim world. Nobody has looked at it in a game yet, so tell me what you see.
+
+### Settings
+
+- **New command:** `straumr refresh` looks at the dams and overflow ponds within 500 m of you again, `straumr refresh all` at those in the whole world. On a server only its admins can use it. It deletes nothing, but a pond may rise or fall. It can take some minutes. When you play alone or host, you need no cheats for it.
+- **New:** `[13 Built water] FallsLook`. Yours only, not sent by a server.
+- **Gone:** `[08 Logs] ScreenPieces` and `WallPieces`. Straumr now measures how open each piece is. If you had changed these lists, your list is no longer read, and the log says so once.
+- One log message about pieces in the water no longer repeats all the time.
+- With Server Devcommands installed, typing `straumr` offers its words, and the error "Too many parameters!" is gone.
+
+### Worlds you already have
+
+- **Coming from 0.1.7?** Ponds and lakes can settle at a new level. If one looks wrong, load the world once more, then type `straumr refresh`. It can take some minutes, and it deletes nothing.
+- Levels change because more places where water can leave are counted. A pond held by fences, gates or grates can drop. A second wall across a pond's shore now really holds the water, so a pond behind one can stand higher than before.
+- One damaged line in the file of the dams costs that one dam, as in 0.1.7. The others load, and the line stays in the file as it was.
+- Copy `BepInEx/config/Straumr-water` with your world before you update.
+- Worlds saved by 0.1.5, 0.1.6 and 0.1.7 load on 0.1.8 with their dams (tried on a test server with small worlds).
+- Going back to 0.1.7 kept the dam and its level on a small test world. 0.1.7 does not show the overflow ponds.
+- A 0.1.7 game can join a 0.1.8 server, but it does not see the overflow ponds (tried once). The player and the server's log are both told that the versions differ. Update everyone together.
+- A server with very many large dams can now send all of them to a joining game. In 0.1.7 a join message over 400 KB went out without the dams and pools. A 0.1.7 game still gets none in that case.
+
+### For mod makers
+
+- New: `StraumrApi.WaterGeometryChanged(root, before, after)`. Call it after you change the shape, size or pose of a placed piece, so that the falls follow.
+- A closed ring's `MinutesToDry` is -1 when a leak through its walls keeps water in it.
+- While a storage above a river is falling, `FlowShare` and `Discharge` give the flow as it is shown.
+- The API version is still 1.
+
+### Known issues
+
+The README lists them in one line each. The guide has their causes.
+
 ## 0.1.7
 
 2026-12-08. 0.1.7 adds free water (real water over the ground where a dam's pond runs round the dam), redraws a dam's falls and the water behind them, lets a dam have several ways round, and moves the settings into 15 numbered sections. **Standalone: requires only BepInEx.** Riverheim and Rivers and Lakes are read by name when they are there, and never required.
