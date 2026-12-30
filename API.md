@@ -42,7 +42,7 @@ member removed, or its meaning changed); new members don't raise it. `InstalledA
 run time; `Version` is the mod's own version. Members added after 0.1.2 (`Discharge`, `RiverRise`, `RiverRiseUsual`,
 `RiverRiseHigh`, `FloodPlain`, `RiverStage`, `SurfaceFall`, `Outlook` and its `RiverOutlook`, `LevelsChanged`, `DriftPath`, `WaveShelter`, `WaveFactor`, `TestRain`, `StartTestRain`, `StopTestRain`, `TestRainChanged`, `Dam`, `Dams`, `DamArgs`, `DamChanged`,
 `RiverOutlook.FlowShare`, `Flooded`, `FloodDepth`, `RiverOutlook.FloodStage`, `Head`, `HydraulicPower`, `Work`, `BestDrop`,
-`SetGateOpening`, `WorkArgs`, `DropArgs`, `WorkKind` and `WaterGeometryChanged`) say "Since" where they're described: before using one, check `Version` and keep the code that touches it in a class of its own (as the bridge above),
+`SetGateOpening`, `WorkArgs`, `DropArgs`, `WorkKind`, `WaterGeometryChanged`, `SetFlowMap`, `SetFlowMapLook`, `ReleaseFlowMap`, `FlowMapAt`, `FlowMapPoint`, `FlowMapWater`, `FlowMapLook`, `FlowMapLookNow`, `FlowMapShown`, `FlowMapAllowed`, `FlowMapDetail`, `FlowMapRange` and `FlowMapChanged`) say "Since" where they're described: before using one, check `Version` and keep the code that touches it in a class of its own (as the bridge above),
 so a mod built against a newer Straumr still loads against an older one.
 
 **Threads.** Main thread only (Unity's `Update`, `FixedUpdate`, coroutines). Nothing throws: with no world loaded,
@@ -439,6 +439,16 @@ carries swimmers:
 - Only on a game that draws it (its stamps come from the server); a dedicated server's own API calls don't see it, and
   a game with `[01 Start here] FreeWaterEnabled` off sees the ribbon's water, as it draws.
 
+## The new water (since 0.1.9)
+
+Round a dam or a wall in the water the new water takes the place of all others, by itself, while a player is near
+(`[01 Start here] NewWater`, the server's setting). Nothing changes in how you ask:
+- `Sample`, `Velocity`, `WaterLevel` and `DriftPath` answer with it, and with nothing else: where it has no water,
+  `InWater` is false, also in a river's bed that a dam has run dry. The fields are those of free water above.
+- `Dam`, `Dams`, `Work` and `BestDrop` give its levels before and behind the wall (`Level`, `Upper`, `Lower`, `Head`);
+  what flows (`Inflow`, `Outflow`, `Flow`) is still the dam's record, so `Power` is that flow over the head you see.
+- A dedicated server's own calls get the old water's answers, as for free water.
+
 ## Water power and gates (since 0.1.3, experimental)
 
 ```csharp
@@ -499,6 +509,73 @@ StraumrApi.SetGateOpening(doorView, 0.5f);                     // a sluice half 
   call: Straumr follows the door's state.
 - Read only: none of these stores or sends anything. Main thread; `Work` is a few dozen lookups, `BestDrop` a few
   hundred: now and then, not every frame. Nothing throws. Straumr makes no pump, wheel or lever: those are your pieces.
+
+## The flow map (since 0.1.9)
+
+On the big map (M) strokes run with the rivers, the ponds and the sea where the player has explored, and beside the pointer
+stands the water's speed, way and depth. It's there for every player who has Straumr, with a box on the map (and a key) to
+turn it off. Your mod can hold it back, say until a skill is learned:
+
+```csharp
+// Make it a skill: nothing under level 10, then the way of the water, its speed, its depth, farther and farther out;
+// from level 70 on where a thing drifts, 5 minutes ahead and more with each level.
+static void SkillChanged(float level)                       // 0 to 100, your own; call it at spawn and at each level
+{
+    if (level < 10f)       StraumrApi.SetFlowMap("you.navigator", allowed: false);
+    else if (level < 100f) StraumrApi.SetFlowMap("you.navigator", true, detail: level / 100f, range: 40f * level);
+    else                 { StraumrApi.ReleaseFlowMap("you.navigator"); return; }   // a master: everything
+    StraumrApi.SetFlowMapLook("you.navigator", new FlowMapLook { DriftMinutes = level < 70f ? 0f : 5f + (level - 70f) / 2f });
+}
+static void Hook() => StraumrApi.FlowMapChanged += on => Debug.Log(on ? "you can read the water" : "the flow map is off");
+// In your OnDestroy: StraumrApi.ReleaseFlowMap("you.navigator");
+```
+
+| Member | Meaning |
+|---|---|
+| `SetFlowMap(mod, allowed, detail, range)` | your mod's word, under its own name; again: the new one instead |
+| `SetFlowMapLook(mod, look)` | your mod's word on how it looks (`FlowMapLook`): `Arrows`, `Detail`, `Strokes`, `Size`, `Brightness`, `Calm`, `Fast`, `DriftMinutes` |
+| `ReleaseFlowMap(mod)` | takes both back; with nobody's word left everything is shown, as the player has it set |
+| `FlowMapAt(position)` | the water at a place of the map, as the strokes run there (`FlowMapPoint`) |
+| `FlowMapLookNow` | the look as it is now, the player's settings and all mods together |
+| `FlowMapShown` | the player has it on and nobody forbids it (drawn while the big map is open) |
+| `FlowMapAllowed`, `FlowMapDetail`, `FlowMapRange` | what all mods together leave of it |
+| `FlowMapChanged` | `FlowMapShown` turned |
+
+- `detail`: under 1/3 only the way the water runs (every stroke alike), from 1/3 its speed, from 2/3 its depth too and, zoomed in
+  close, the exact current round the player. The player has the same three steps as a setting (Way, Speed, All); the lower of
+  theirs and yours holds. `range`: metres
+  round the player, 0 for everywhere explored: a skill that starts at nothing says `allowed: false` there, not range 0.
+- The strictest wins: one `allowed: false` forbids it (the box on the map goes too), the least detail and the shortest range
+  hold. Nothing turns it on for a player who has it off.
+- It's each player's own game: call it there, not on the server. Your word holds until you take it back, from world to world.
+- While the player holds a key (left Shift, theirs to change) with the pointer on water, a dotted line shows where something let go
+  there drifts, the tide's turns in it, up to the shore, a dam, still water or the edge of their map. `DriftMinutes` is the most
+  it may look ahead: 0 (no line) to 60, the shortest wins, the player's own 5 to 60 (as made 20) among them. It belongs to the
+  highest detail: under 2/3 there is none. For a way in your own code there is `DriftPath` (near the player, 10 minutes).
+- The look is a word like the other, over the player's settings (which are on the map too, behind the gear beside the box; with a
+  game pad in hand the gear isn't shown, and the settings are in the config file, `[14 Sound and HUD]`) and never written into them; let go, and theirs is back. Say only what you mean, the rest stays the player's:
+
+```csharp
+StraumrApi.SetFlowMapLook("you.navigator", new FlowMapLook { Arrows = true, Size = 1.3f, Fast = Color.red });
+StraumrApi.SetFlowMapLook("you.navigator", null);       // only this word back; ReleaseFlowMap takes both
+```
+
+  `Strokes` (how many), `Size` and `Brightness` are multiplied onto the player's and the other mods', and the settings' limits hold
+  for the result (0.25 to 2, 0.5 to 2, 0.2 to 2). `Detail` is the same ceiling as in `SetFlowMap`; the lowest wins. For `Arrows`
+  and the colours the mod that came last is followed. A brisk river is white between `Calm` and `Fast`.
+- `FlowMapAt` works anywhere in the world, the map open or not:
+
+```csharp
+FlowMapPoint p = StraumrApi.FlowMapAt(pin.m_pos);      // only x and z count
+if (p.Water == FlowMapWater.River && p.Explored)        // None, River, Pond (a lake, a dam's pond, a kept pool) or Sea
+    label = $"{p.Speed:0.0} m/s, {p.Depth:0} m deep";   // p.Direction: which way, length 1 (zero: still)
+```
+
+  `Explored` tells whether the player's map shows the place; it isn't enforced, so what you give away is your mod's choice.
+  Beside the player use `Sample`: it is exact there (banks, rocks, gates), this one is the river as a whole.
+- With the map zoomed in close, the strokes within about 140 m of the player follow the very current that carries them. Farther out,
+  what it shows is worked out for the whole map from the rivers' lines, the sea and the dams' ponds as they run now. It leaves out the
+  small and the quick there: eddies, the surf, the wind's drift. Beside the player the words by the pointer are `Sample`'s own.
 
 ## Drift, fords and water power
 

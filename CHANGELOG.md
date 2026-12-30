@@ -1,3 +1,148 @@
+## 0.1.9
+
+**Requires only BepInEx.** Update the server and every player together.
+
+**Many of you told me Straumr was heavy. I hear you.** I measured every part of the mod and rebuilt the slow parts. This is the big speed-up, and the water in your dams is new. Straumr is still a beta.
+
+### Speed
+
+I measured both versions on my PC, in the same world, at the same places, with the picture on.
+
+| | 0.1.8 | 0.1.9 |
+|---|---|---|
+| Straumr's work for each frame, next to a small dam | 4.2 ms | 1.2 ms |
+| The same, next to a big dam | 3.7 ms | 1.5 ms |
+| The same, while the big dam breaks | 5.4 ms | 2.4 ms |
+| New memory each minute, next to a small dam | 334 MB | 79 MB |
+| New memory each minute, while the big dam breaks | 1,404 MB | 628 MB |
+| Slowest 1 % of frames at a river without a dam | 7.9 ms | 2.6 ms |
+
+At 60 frames per second, the whole game has 16.7 ms for each frame. The game must stop now and then to clean up old memory. Less new memory means fewer of these stops.
+
+What I changed:
+
+- **Faster math.** The heavy math of the new water runs as native code, in the background. In my tests it is about four times as fast as before.
+- **Calm water rests.** A calm pond needs very little work. It wakes up when you open a gate, change a piece, or send a flood.
+- **Far water waits.** The water nearest to you comes first.
+- **Large jobs are split.** Straumr does them in small steps, not all in one frame.
+- **Less memory.** Straumr leaves much less for the game to clean up. When you leave a big dam, most of its memory comes back.
+- **Lighter foam.** Your graphics card now draws the foam (`[11 Foam] OnGraphicsCard`).
+- **Water loads with the world.** Straumr prepares the water behind the loading screen (`[99 Admin] WaterWhileLoading`).
+- **New places cost less.** Straumr reads dug and levelled ground bit by bit when you arrive.
+- **Lighter server.** With floods on, a short hitch came again and again near many pieces in water. That work is now split too.
+
+### The new water
+
+- **One body of water.** The river, the pond, the water over the wall, and the waterfall are connected.
+- **Small dams came first.** Most of you build small dams, so I worked on those the most. A small dam gets the new water some seconds after you build it or come near.
+- **Quick reaction.** Where the new water is, it moves about one second after you remove a piece or open a gate.
+- **Real waves.** When a dam breaks, a wave runs down the valley. Part of it comes back to the wall.
+- **It follows the flood.** When a very large dam breaks, the new water goes along with the flood. It goes up to 400 m down the river. This needs a fast PC. The game tries for about a second whether yours is fast enough. If it is not, the new water ends 32 m behind the wall. The old flood goes on from there.
+- **Slow motion on a slow PC.** If a flood is too much work, the new water runs slower for a while. It does not stop.
+- **Smooth floods.** Fast water near you moves smoothly instead of in small jumps. Your graphics card does this.
+- **Water above water.** Near a dam, you can build a pond on a deck or a channel over a river. A room can flood through its door.
+- **Dug ponds too.** Ponds that you dig, ponds near other dams, and ponds near the sea can have the new water.
+- **Very large ponds.** They get the new water too, one at a time. In my tests this took from ten seconds to a little over a minute. You see the old water until then.
+- **Three places at a time.** Up to three dams can have the new water. The other dams keep the old water until a place is free.
+- **If you join a server,** you see the new water at the dams near you. On a PC with two cores you see it only at the nearest one. I have not tried the new water with a second player yet.
+- **Small PCs and servers.** With two cores or fewer, Straumr starts with one place and without the very large ponds. You can change this.
+- **Saved with your world.** The water is there when you load the world again, also in the middle of a flood. It is in the folder `BepInEx/config/Straumr-water`. Copy this folder too when you copy your world.
+
+### Dams and ponds
+
+- **32 dams.** A world can have 32 dams. Before, it was 16.
+- **Your ponds stand lower.** A dam now gets only the water that you can see in its river. Before, it got up to five times as much. In my test world, most ponds fell by less than 0.7 m, and one fell by 1.3 m.
+- **Better signs.** `straumr dam show` now tells you which pond spills where, and where its water goes.
+- **Tiny rings stay quiet.** A dock can make a very small closed ring in the water by accident. It no longer floods and closes again each time the water moves a little.
+- **Dams come back.** If you turn dams off and on again, your dams and their water come back.
+- **A shorter log.** The log no longer fills with lines about docks and old ruins in the water.
+
+### Safer updates
+
+- **A copy before each update.** The first time a new version loads your world, Straumr copies the world's water files. It does this before it changes them. The copies are in `BepInEx/config/Straumr-water/before-update`. Straumr keeps the last three of each world.
+- **What is in it.** Your dams, ponds, pools, and flowing water. Valheim's own world save is not in it, so copy that one yourself.
+- **No copy possible?** If the disk is full, for example, your world still loads and saves as always. The log tells you.
+- **To go back by hand,** see [Upgrading](https://github.com/lwackahg/Straumr/blob/v0.1.9/GUIDE.md#upgrading) in the guide.
+- **To go back with a command,** type `straumr restore`. It lists the copies. `straumr restore 1` puts the first one back when you leave the world or the server stops. Straumr copies today's files first. `straumr restore off` takes your request back.
+
+### Map, look, and sound
+
+- **Flow map.** Open the big map (M). Moving lines show where the water flows and how fast. Point at water to see its speed and depth. Press F or click "Water flow" to turn it on or off.
+- **See where things drift.** Hold Left Shift on the big map. A line shows where a floating thing goes.
+- **Flow map settings.** Click the gear on the map to change the number, size, brightness, and colors of the lines.
+- **Signs of flow.** Posts and rocks leave wakes. Leaves and twigs float on rivers. The first rush of a flood is brown. You can turn each of these off.
+- **Less foam.** Water that flows smoothly has no loose white flecks any more. To get them back, turn on `[11 Foam] LooseFlecks`.
+- **Quieter.** Creeks, rapids, and waterfalls are quieter. A large waterfall is louder than a small one, and you hear it from farther away.
+
+### Rivers and floods
+
+- **Calmer floods.** Floods stay nearer to the river. Low ground stays dry more often. (`[03 River levels]`: `FloodRoom` is now 4, before 8. `FloodPonds` is now 64, before 256.)
+- **Gentler pull.** Narrow, fast rivers pull you under less. (`[06 Swimmers] Strid` is now 0.5, before 1.)
+
+### Other mods
+
+- **Season mods.** When a season mod freezes the water, you see the old water until the thaw. Your dams stay.
+- **Safer with other mods.** Straumr checks the numbers that it gets from other mods.
+- **For mod makers.** Other mods can turn the flow map on or off and change it. See [API.md](https://github.com/lwackahg/Straumr/blob/v0.1.9/API.md).
+
+### Settings
+
+There are 28 new settings. The [guide](https://github.com/lwackahg/Straumr/blob/v0.1.9/GUIDE.md#settings) has all of them. Values that you changed stay. Only the three defaults above changed, and only if you never touched them. These are the main new ones:
+
+| Setting | Section | What it does |
+|---|---|---|
+| `NewWater` | `[01 Start here]` | Turns the new water on or off. |
+| `ShownFlow` | `[02 Rivers]` | On: a dam gets as much water as you see in its river. This is why ponds are lower now. Off: a dam gets more, like in 0.1.8. |
+| `NewWaterPlaces` | `[99 Admin]` | Sets how many dams can have the new water at a time, 1 to 3. |
+| `NewWaterLargePonds` | `[99 Admin]` | Lets very large ponds have the new water. One takes up to 600 MB of memory on the host or the server. If 16 GB are free, it takes up to 900 MB. Each player who sees it needs up to 400 MB. It can use more while a dam breaks. |
+| `NewWaterFollowsFloods` | `[99 Admin]` | Auto: the new water follows a flood down the river if the PC is fast enough. On: always. Off: the new water ends 32 m behind the wall. |
+| `WorkerCores` | `[99 Admin]` | For rented servers that show more processor cores than you pay for. Set the number that you have. |
+| `BackupBeforeUpdate` | `[99 Admin]` | Copies a world's water files before a new version changes them. |
+| `WaterWhileLoading` | `[99 Admin]` | Prepares the water behind the loading screen. Turn it off if you have trouble when you join a world. |
+
+**To get the old water back,** set `NewWater` to false. Do this on the server, or in your own settings if you host or play alone. Your ponds stay at their new, lower level. If you want the old levels too, also set `ShownFlow` to false. Try this first if the water looks wrong. Then tell me about it on [Discord](https://discord.gg/bU9AD8hb8M).
+
+### Technical details
+
+- The native code is in two files: `StraumrWater_win.dll` for Windows and `StraumrWater_linux.so` for Linux. Keep them in the same folder as `Straumr.dll`.
+- When the world loads, Straumr compares the file with its own C# math. It uses the file only if both give exactly the same numbers. If not, Straumr runs the C# math. The water is the same, but the work takes longer.
+- To check this, look for "the file for fast sums" in the log.
+
+### How it was checked
+
+I tried these things in the real game on my test servers, with test versions of 0.1.9:
+
+- Small dams, big dams, and very large dams: build, break, save in the middle of a flood, load.
+- A normal Valheim world with only BepInEx and Straumr.
+- Worlds saved by 0.1.5, 0.1.6, 0.1.7, and 0.1.8. Every dam was still there. I also went back to 0.1.8 and forward again.
+- Winter and thaw with Seasonality, and two starts with Seasons (shudnal).
+- A run of 80 minutes with the picture on. The memory did not grow after the first half hour.
+- A server with two processor cores.
+- The Linux file by itself, on Ubuntu. It gave the same numbers as the Windows file.
+
+I have not tried these things:
+
+- The new water with a second player.
+- The whole mod on a Linux server.
+- A large group of players at dams.
+
+### Known issues
+
+- On a busy PC, you can still see short stutters near a big dam. It is worst when the dam breaks.
+- Water can look a bit rough where a wall meets the ground.
+- Waterfalls over dirt look rougher than waterfalls over wood or stone.
+- Odd shapes, like logs and round pieces, can make the water look strange.
+- After you build or break something, the water can look wrong for a few seconds. Give it a moment.
+- After a really big break, the water can pile up for a moment.
+- When two small dams stand close together, the water behind the upper one can stay a little sloped.
+- Very large ponds need some time. You see the old water first, then the new water.
+- Very large ponds use a lot of memory. You can turn them off.
+- Dams at the open sea keep the old water. On Riverheim worlds, so do dams at a river's mouth.
+- If you play with friends, your water can look a little different from theirs for a few seconds.
+- The first load after the update is slower.
+
+Do you see something else? Tell me on [Discord](https://discord.gg/bU9AD8hb8M). A picture helps a lot.
+
 ## 0.1.8
 
 2026-12-23. **Requires only BepInEx.** Update the server and every player together.
